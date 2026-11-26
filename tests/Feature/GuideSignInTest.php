@@ -2,29 +2,22 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Arcadia's sign-in is the owner's door, guarded twice: the site admits only the owner at
- * authentication (`User::isAdmitted()`), and the editor's routes refuse anyone else at the
- * route (`role:admin`). Each gate is proved on its own here.
+ * Arcadia's sign-in lets every account in, and sends it where its role belongs: the owner to the
+ * editor, a reader to their guides. The editor's routes refuse anyone else (`role:admin`).
  */
 class GuideSignInTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function userWith(?int $aliasNumber): User
+    private function userWith(Role $role): User
     {
-        // The role is the membership's; null is an account with none.
-        return User::factory()
-            ->when($aliasNumber !== null, fn ($factory) => $factory->withRole($aliasNumber))
-            ->create([
-                'approved_at' => now(),
-                'email_verified_at' => now(),
-            ]);
+        return User::factory()->create(['role' => $role]);
     }
 
     public function test_the_guide_host_renders_its_own_sign_in_page(): void
@@ -39,7 +32,7 @@ class GuideSignInTest extends TestCase
 
     public function test_the_owner_signs_in_and_lands_in_the_editor(): void
     {
-        $admin = $this->userWith(Role::ALIAS_ADMIN);
+        $admin = $this->userWith(Role::ADMIN);
 
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])
             ->assertRedirect('/editor');
@@ -51,22 +44,21 @@ class GuideSignInTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('editor/Home'));
     }
 
-    public function test_an_account_without_a_membership_is_refused_at_sign_in_as_a_wrong_password_would_be(): void
+    public function test_a_reader_signs_in_and_lands_in_their_guides(): void
     {
-        $user = $this->userWith(null);
+        $reader = $this->userWith(Role::READER);
 
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
-            ->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => $reader->email, 'password' => 'password'])
+            ->assertRedirect('/my-guides');
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($reader);
     }
 
-    public function test_an_unapproved_admin_is_refused_too(): void
+    public function test_a_wrong_password_is_refused_on_the_email_field(): void
     {
-        $admin = $this->userWith(Role::ALIAS_ADMIN);
-        $admin->forceFill(['approved_at' => null])->save();
+        $admin = $this->userWith(Role::ADMIN);
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])
+        $this->post('/login', ['email' => $admin->email, 'password' => 'not-the-password'])
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -77,15 +69,15 @@ class GuideSignInTest extends TestCase
         // A guest is sent to the sign-in.
         $this->get('/editor')->assertRedirect('/login');
 
-        // A session without an Arcadia role meets the role gate.
-        $this->actingAs($this->userWith(null))
+        // A reader's session meets the role gate.
+        $this->actingAs($this->userWith(Role::READER))
             ->get('/editor')
             ->assertForbidden();
     }
 
     public function test_signing_out_works_on_the_guide_host(): void
     {
-        $this->actingAs($this->userWith(Role::ALIAS_ADMIN))
+        $this->actingAs($this->userWith(Role::ADMIN))
             ->post('/logout')
             ->assertRedirect();
 
@@ -105,7 +97,7 @@ class GuideSignInTest extends TestCase
 
     public function test_a_signed_in_owner_at_the_sign_in_goes_on_to_the_editor(): void
     {
-        $this->actingAs($this->userWith(Role::ALIAS_ADMIN))
+        $this->actingAs($this->userWith(Role::ADMIN))
             ->get('/login')
             ->assertRedirect('/editor');
     }

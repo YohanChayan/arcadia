@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSent;
@@ -26,8 +25,7 @@ class SiteHealthTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->owner = User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]);
     }

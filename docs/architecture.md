@@ -3,8 +3,9 @@
 Arcadia, the learning guides, is this application. Its product code is the `app/` slice;
 `config/site.php` holds its languages, contact address and device limit. This file is the shape of a guide in the database, then — at the end — how the
 host and sign-in work. Migrations: `database/migrations/`, one file per table.
-Every product table is `guide_`-prefixed; the accounts tables (`roles`, `memberships`,
-`auth_providers`, `user_auth_providers`) are `2026_10_11_000000_create_accounts_tables.php`.
+Every product table is `guide_`-prefixed. An account's role and device settings are columns on
+`users` (ADR 0026); the sign-in providers (`auth_providers`, `user_auth_providers`) are
+`2026_10_11_000000_create_accounts_tables.php`.
 
 ## A guide is versions, and each version is a full copy
 
@@ -410,8 +411,8 @@ release.
 
 ## The reader's own pages
 
-`routes/reader.php`: `/my-guides` and `/help`, named `reader.*`, behind the floor and `role:reader` — the reader role of a
-Arcadia membership — and **not** `approved`, since the membership is a reader's admission.
+`routes/reader.php`: `/my-guides` and `/help`, named `reader.*`, behind the floor and `role:reader` — the account's own
+role (`users.role`), which every new account starts with.
 
 - **The dashboard** (`Reader\DashboardController`, `pages/reader/Dashboard.vue`) lists
   every guide assigned to the account, in every language, each card in that reader's colours,
@@ -833,18 +834,16 @@ the app refuses nothing by host.
 
 ## Who may sign in, and how
 
-Three ways in, one rule. **Admission is `User::isAdmitted()`**: an `admin` membership on an
-approved account (the owner), or a `reader` membership. No membership, no entry. Every way in asks
-it before the user is signed in, never after:
+Three ways in, and none of them asks who the account is (ADR 0026). **Every account may sign in;
+the route decides what it reaches**: `role:admin` the editor, `role:reader` a reader's pages, and a
+guide opens only for its readers (§ Readers). The role is `users.role` (`App\Enums\Role`):
+`reader` by the column's default, `admin` only for the owner, set by `UserSeeder` and never
+mass-assignable. A sign-in lands where the role belongs (`User::homeAfterSignIn()`).
 
-- **Email and password** — Fortify's `authenticateUsing` (`FortifyServiceProvider`). A refused
-  account fails exactly as a wrong password does, so the form says nothing about which accounts
-  exist.
-- **Google** — `AdmitGoogleAccount`, asked before anything is written; a first-time account gets a
-  reader membership. See *Readers* above for how an assignment links to it.
-- **A passkey** — Laravel's passkey controller signs the user in itself and never reaches
-  `authenticateUsing`, so `Passkeys::authorizeLoginUsing()` asks `isAdmitted()` too. A passkey
-  registered before a membership was removed does not outlive it.
+- **Email and password** — Fortify's own; a wrong password fails on the email field.
+- **Google** — `AdmitGoogleAccount`, which refuses only an email Google has not verified; a
+  first-time account is a reader. See *Readers* above for how an assignment links to it.
+- **A passkey** — Laravel's passkey controller, unchanged.
 
 **Passkeys are optional twice.** `PASSKEYS_ENABLED` (default on) adds Fortify's passkey feature,
 and with it the routes; every passkey control — the sign-in button, the password confirmation,

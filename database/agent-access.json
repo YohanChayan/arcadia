@@ -22,9 +22,7 @@
         "guide_version_changes",
         "guide_versions",
         "guide_visits",
-        "memberships",
-        "migrations",
-        "roles"
+        "migrations"
     ],
     "columns": {
         "assistant_conversations": {
@@ -68,7 +66,7 @@
             "deny": ["recipient", "subject"]
         },
         "users": {
-            "allow": ["id", "email_verified_at", "approved_at", "created_at", "updated_at"],
+            "allow": ["id", "email_verified_at", "role", "device_limit", "devices_replaced_at", "created_at", "updated_at"],
             "deny": ["name", "email", "password", "remember_token"]
         }
     },

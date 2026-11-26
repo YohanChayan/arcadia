@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
@@ -10,7 +11,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -22,18 +22,30 @@ use Laravel\Fortify\PasskeyAuthenticatable;
  * @property string $name
  * @property string|null $email
  * @property Carbon|null $email_verified_at
- * @property Carbon|null $approved_at
  * @property string $password
+ * @property Role $role
+ * @property int|null $device_limit
+ * @property Carbon|null $devices_replaced_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'email_verified_at', 'approved_at'])]
+#[Fillable(['name', 'email', 'password', 'email_verified_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable;
+
+    /**
+     * Every new account is a reader, as the column says — here too, so a user just created
+     * carries its role before it is read back.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => Role::READER->value,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -44,57 +56,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
-            'approved_at' => 'datetime',
             'password' => 'hashed',
+            'role' => Role::class,
+            'device_limit' => 'integer',
+            'devices_replaced_at' => 'datetime',
         ];
     }
 
-    /**
-     * Their place on Arcadia: the role, and the account's own device limit.
-     *
-     * @return HasOne<Membership, $this>
-     */
-    public function membership(): HasOne
-    {
-        return $this->hasOne(Membership::class);
-    }
-
-    /** Their role on Arcadia — their membership's — or null when they have none. */
-    public function membershipRole(): ?Role
-    {
-        return $this->membership()->first()?->role;
-    }
-
-    /**
-     * Whether Arcadia lets them in: the owner, approved, so the floor the editor's routes sit
-     * behind can never bounce a user this admitted; and a reader, who is never approved — the
-     * membership is their admission. Approval is the owner's alone.
-     */
-    public function isAdmitted(): bool
-    {
-        return match ($this->membershipRole()?->alias) {
-            'admin' => $this->approved_at !== null,
-            'reader' => true,
-            default => false,
-        };
-    }
-
-    /**
-     * An account registered here is a reader of Arcadia: anyone may hold one (2026-10-15), and it
-     * reads no guide until one is assigned to its email — and it is verified. Never approved.
-     */
-    public function joinAsReader(): void
-    {
-        $this->membership()->firstOrCreate(
-            [],
-            ['role_id' => Role::where('alias_number', Role::ALIAS_READER)->orderBy('id')->firstOrFail()->id],
-        );
-    }
-
-    /** Where a sign-in lands: a reader in their guides, anyone else in the editor — which refuses whoever is not the owner. */
+    /** Where a sign-in lands: a reader in their guides, the owner in the editor. */
     public function homeAfterSignIn(): string
     {
-        return $this->membershipRole()?->alias === 'reader'
+        return $this->role === Role::READER
             ? route('reader.home', absolute: false)
             : route('editor.home', absolute: false);
     }

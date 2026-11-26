@@ -6,7 +6,6 @@ use App\Enums\GuideStatus;
 use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Inquiry;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -27,8 +26,8 @@ class EditorDashboardTest extends TestCase
         config(['app.url' => 'https://arcadia.yhndevside.com']);
         URL::forceScheme('https');
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(), 'email_verified_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
+            'email_verified_at' => now(),
         ]));
 
         Inquiry::create(['locale' => 'es', 'topic' => 'Excel', 'contact' => '0414 123 4567']);

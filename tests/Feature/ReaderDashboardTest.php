@@ -8,7 +8,6 @@ use App\Enums\Level;
 use App\Enums\Palette;
 use App\Models\Guide;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,10 +27,8 @@ class ReaderDashboardTest extends TestCase
     {
         parent::setUp();
 
-        // A reader is never approved: the membership is their admission.
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create([
+        $this->ana = User::factory()->create([
             'email' => 'ana@gmail.com',
-            'approved_at' => null,
         ]);
     }
 
@@ -148,11 +145,8 @@ class ReaderDashboardTest extends TestCase
     {
         $this->get('/my-guides')->assertRedirect('/login');
 
-        $admin = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get('/my-guides')->assertForbidden();
-
-        // An account with no membership has no role here.
-        $this->actingAs(User::factory()->create())->get('/my-guides')->assertForbidden();
     }
 
     public function test_a_reader_gets_help_with_the_support_address_and_their_device_limit(): void
@@ -173,7 +167,7 @@ class ReaderDashboardTest extends TestCase
     {
         $this->get('/help')->assertRedirect('/login');
 
-        $admin = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get('/help')->assertForbidden();
     }
 
@@ -194,7 +188,7 @@ class ReaderDashboardTest extends TestCase
 
     public function test_a_reader_can_paint_only_their_own_assignment_and_only_from_the_catalogue(): void
     {
-        $bob = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $bob = User::factory()->create();
         $bobs = $this->assign($this->guide('Excel'), $bob);
         $mine = $this->assign($this->guide('Canva'));
 
@@ -226,7 +220,7 @@ class ReaderDashboardTest extends TestCase
     {
         $guide = $this->guide('Excel');
         $guide->update(['default_palette' => Palette::GRAPHITE]);
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->get('/guide/'.$guide->link_token)
             ->assertOk()

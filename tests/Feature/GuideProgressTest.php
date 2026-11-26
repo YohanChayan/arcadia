@@ -10,7 +10,6 @@ use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Item;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\Tick;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,7 +53,7 @@ class GuideProgressTest extends TestCase
     /** @return array{User, Reader} */
     private function readerOf(Guide $guide, string $email): array
     {
-        $user = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => $email, 'approved_at' => null]);
+        $user = User::factory()->create(['email' => $email]);
 
         return [$user, $guide->readers()->create(['email' => $email, 'user_id' => $user->id])];
     }
@@ -159,8 +158,8 @@ class GuideProgressTest extends TestCase
 
     public function test_the_owner_reading_as_is_and_the_preview_save_nothing(): void
     {
-        $admin = User::factory()->withRole(Role::ALIAS_ADMIN)
-            ->create(['approved_at' => now()]);
+        $admin = User::factory()->admin()
+            ->create();
 
         $this->actingAs($admin)->get($this->link())
             ->assertInertia(fn ($page) => $page->where('progress', null));
@@ -171,11 +170,12 @@ class GuideProgressTest extends TestCase
         $this->assertSame(0, Tick::count());
     }
 
-    public function test_an_account_with_no_arcadia_role_reaches_no_save(): void
+    public function test_an_account_the_guide_is_not_assigned_to_reaches_no_save(): void
     {
         $stranger = User::factory()->create();
 
-        $this->tick($this->intro->key, as: $stranger)->assertForbidden();
+        $this->tick($this->intro->key, as: $stranger)->assertNotFound();
+        $this->assertSame(0, Tick::count());
     }
 
     public function test_the_dashboard_shows_where_the_reader_stands_on_each_guide(): void
@@ -240,7 +240,7 @@ class GuideProgressTest extends TestCase
 
         // The owner reads every stage open: there is no flag to lock with.
         $this->guide->update(['unlock_in_order' => true]);
-        $admin = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->get($this->link())
             ->assertInertia(fn ($page) => $page->where('progress', null));

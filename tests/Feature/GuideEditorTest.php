@@ -7,7 +7,6 @@ use App\Enums\Level;
 use App\Jobs\IndexGuideJob;
 use App\Models\Category;
 use App\Models\Guide;
-use App\Models\Role;
 use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,8 +25,7 @@ class GuideEditorTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }

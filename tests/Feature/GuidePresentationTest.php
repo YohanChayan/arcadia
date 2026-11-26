@@ -7,7 +7,6 @@ use App\Enums\Level;
 use App\Models\Device;
 use App\Models\Guide;
 use App\Models\GuideImage;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -49,7 +48,7 @@ class GuidePresentationTest extends TestCase
 
     private function owner(): User
     {
-        return User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]);
+        return User::factory()->admin()->create(['email_verified_at' => now()]);
     }
 
     public function test_a_signed_out_visitor_sees_what_it_is_about_and_none_of_its_content(): void
@@ -100,7 +99,7 @@ class GuidePresentationTest extends TestCase
     {
         config(['site.device_limit_enabled' => true]);
 
-        $stranger = User::factory()->withRole(Role::ALIAS_READER)->create(['email_verified_at' => now()]);
+        $stranger = User::factory()->create(['email_verified_at' => now()]);
         $this->actingAs($stranger)->get($this->link())->assertOk()->assertInertia(fn ($page) => $page->component('GuidePresentation'));
         $this->assertSame(0, Device::count());
 

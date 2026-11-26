@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 
 /**
- * A working Arcadia: its roles and Google, the owner, the per-language settings, the starter
+ * A working Arcadia: Google, the owner, the per-language settings, the starter
  * phrases and prompts — and, locally only, fake guides and readers to work against.
  *
  * Every seeder here is idempotent except `DemoSeeder`, which is why it runs only locally: start
@@ -16,7 +16,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            RoleSeeder::class,
             AuthProviderSeeder::class,
             UserSeeder::class,
             GuideSettingsSeeder::class,

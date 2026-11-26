@@ -7,6 +7,10 @@ return [
     'expand' => 'Open menu',
     'profile' => 'Profile',
     'logout' => 'Sign out',
+    'roles' => [
+        'admin' => 'Admin',
+        'reader' => 'Reader',
+    ],
     'badges' => [
         'new' => 'New',
     ],

@@ -12,7 +12,6 @@ use App\Models\Guide;
 use App\Models\Item;
 use App\Models\Note;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\Tick;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,7 +45,7 @@ class ReaderViewTest extends TestCase
         $card->items()->create(['kind' => ItemKind::PRACTICE, 'title' => 'Otra', 'body' => 'x', 'position' => 2]);
         $this->guide->latestVersion()->release();
 
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create(['name' => 'Ana Pérez']);
+        $this->ana = User::factory()->create(['name' => 'Ana Pérez']);
         $this->reader = $this->guide->readers()->create(['email' => $this->ana->email, 'user_id' => $this->ana->id]);
         $this->reader->paint(Palette::FOREST, Accent::AMBER, Reader::BY_READER);
         $this->reader->tick($this->first->key, true);
@@ -55,7 +54,7 @@ class ReaderViewTest extends TestCase
 
     private function asOwner(): static
     {
-        return $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        return $this->actingAs(User::factory()->admin()->create(['email_verified_at' => now()]));
     }
 
     private function url(?Reader $reader = null, ?Guide $guide = null): string
@@ -107,7 +106,7 @@ class ReaderViewTest extends TestCase
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel', 'level' => Level::BASIC]);
         $this->get('/editor/guides/'.$english->id.'/readers/'.$this->reader->id.'/view')->assertNotFound();
 
-        $removed = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $removed = User::factory()->create();
         $gone = $this->guide->readers()->create(['email' => $removed->email, 'user_id' => $removed->id]);
         $gone->delete();
         $this->get($this->url($gone))->assertNotFound();

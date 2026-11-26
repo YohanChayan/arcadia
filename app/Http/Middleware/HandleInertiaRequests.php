@@ -34,14 +34,10 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
 
             'user' => fn () => $request->user()
-                ? array_merge($request->user()->only('name', 'email', 'email_verified_at', 'approved_at'), [
-                    // The role on the account's membership.
-                    'role' => $request->user()->membershipRole()?->only([
-                        'name',
-                        'alias_number',
-                        'alias',
-                    ]),
-                ])
+                ? [
+                    ...$request->user()->only('name', 'email', 'email_verified_at'),
+                    'role' => $request->user()->role->value,
+                ]
                 : null,
 
             'message' => fn () => [

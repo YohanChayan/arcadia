@@ -12,7 +12,6 @@ use App\Http\Requests\ReaderRequest;
 use App\Models\AccessRequest;
 use App\Models\Device;
 use App\Models\Guide;
-use App\Models\Membership;
 use App\Models\Reader;
 use App\Services\Appearance;
 use App\Services\Devices;
@@ -35,10 +34,9 @@ class ReaderController
         // Progress is counted against what readers read: nothing to count until a release.
         $released = $guide->releasedVersion();
 
-        $readers = $guide->readers()->with('user:id,name')->oldest()->get();
+        $readers = $guide->readers()->with('user:id,name,device_limit')->oldest()->get();
         $accounts = $readers->pluck('user_id')->filter();
         $devicesOf = Device::query()->whereIn('user_id', $accounts)->active()->latest('last_used_at')->get()->groupBy('user_id');
-        $limitOf = Membership::query()->whereIn('user_id', $accounts)->pluck('device_limit', 'user_id');
 
         return Inertia::render('editor/guides/Readers', [
             'guide' => [
@@ -78,7 +76,7 @@ class ReaderController
                         'last_used_at' => $device->last_used_at,
                     ])->values(),
                     // Their own limit, or null for the site's.
-                    'device_limit' => $limitOf[$reader->user_id] ?? null,
+                    'device_limit' => $reader->user?->device_limit,
                     // Null without an account or a release; else done of total, and the last tick.
                     'progress' => $released && $reader->user_id
                         ? collect($summary->for($reader, $released))->only('done', 'total', 'stages', 'last_ticked_at')

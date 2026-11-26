@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Role;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +22,8 @@ return new class extends Migration
         });
 
         DB::table('roles')->insert([
-            ['name' => 'Admin', 'description' => 'The owner, who edits the guides', 'alias_number' => Role::ALIAS_ADMIN],
-            ['name' => 'Reader', 'description' => 'Someone a guide is assigned to', 'alias_number' => Role::ALIAS_READER],
+            ['name' => 'Admin', 'description' => 'The owner, who edits the guides', 'alias_number' => 1],
+            ['name' => 'Reader', 'description' => 'Someone a guide is assigned to', 'alias_number' => 5],
         ]);
 
         Schema::create('site_memberships', function (Blueprint $table) {

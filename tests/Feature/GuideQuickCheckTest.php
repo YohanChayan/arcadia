@@ -9,7 +9,6 @@ use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Item;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\Tick;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,7 +47,7 @@ class GuideQuickCheckTest extends TestCase
         $this->practice = $card->items()->create(['kind' => ItemKind::PRACTICE, 'title' => 'Tu suma', 'body' => 'x', 'position' => 2]);
         $this->guide->latestVersion()->release();
 
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => null]);
+        $this->ana = User::factory()->create();
         $this->reader = $this->guide->readers()->create(['email' => $this->ana->email, 'user_id' => $this->ana->id]);
     }
 
@@ -99,7 +98,7 @@ class GuideQuickCheckTest extends TestCase
 
     public function test_only_their_own_assignment_and_a_line_that_asks(): void
     {
-        $other = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $other = User::factory()->create();
         $theirs = $this->guide->readers()->create(['email' => $other->email, 'user_id' => $other->id]);
 
         $this->answer([1, 0], reader: $theirs)->assertNotFound();

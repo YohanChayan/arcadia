@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Device;
-use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,12 +23,7 @@ class Devices
 {
     public const REPLACE_EVERY_DAYS = 30;
 
-    public function membership(User $user): ?Membership
-    {
-        return $user->membership()->first();
-    }
-
-    /** The limit an account has when its membership sets none. */
+    /** The limit an account has when it sets none of its own. */
     public function siteLimit(): int
     {
         return config('site.device_limit');
@@ -38,7 +32,7 @@ class Devices
     /** The account's own limit, else the site's. */
     public function limitFor(User $user): int
     {
-        return $this->membership($user)?->device_limit ?? $this->siteLimit();
+        return $user->device_limit ?? $this->siteLimit();
     }
 
     /** @return Collection<int, Device> the devices holding a slot, most recently used first */
@@ -50,7 +44,7 @@ class Devices
     /** May the reader swap a device out themselves now? Once every thirty days. */
     public function canReplace(User $user): bool
     {
-        $replacedAt = $this->membership($user)?->devices_replaced_at;
+        $replacedAt = $user->devices_replaced_at;
 
         return $replacedAt === null || $replacedAt->lte(now()->subDays(self::REPLACE_EVERY_DAYS));
     }
@@ -110,7 +104,7 @@ class Devices
     {
         return DB::transaction(function () use ($user, $out, $userAgent) {
             $out->delete();
-            $this->membership($user)?->update(['devices_replaced_at' => now()]);
+            $user->forceFill(['devices_replaced_at' => now()])->save();
 
             return $this->register($user, $userAgent);
         });

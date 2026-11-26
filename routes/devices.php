@@ -8,12 +8,12 @@ use Illuminate\Support\Facades\Route;
 | Devices
 |--------------------------------------------------------------------------
 |
-| One browser too many: the account's devices, and its once-a-month swap. Any signed-in account
-| with a role, reader or not, and without `device` — this is where one at the limit chooses.
+| One browser too many: the account's devices, and its once-a-month swap. Any signed-in account,
+| reader or not, and without `device` — this is where one at the limit chooses.
 |
 */
 
-Route::middleware(['disable-ssr', 'auth', 'verified', 'has-role'])
+Route::middleware(['disable-ssr', 'auth', 'verified'])
     ->name('devices')
     ->group(function () {
         Route::get('/devices', [DeviceController::class, 'show']);

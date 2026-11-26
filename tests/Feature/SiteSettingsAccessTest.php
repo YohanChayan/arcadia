@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,8 +48,7 @@ class SiteSettingsAccessTest extends TestCase
     public function test_a_reader_is_turned_away(string $method, string $uri): void
     {
         // Approved and verified, so it is `role:admin` that refuses them, not the editor's floor.
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->create([
             'email_verified_at' => now(),
         ]));
 
@@ -59,8 +57,7 @@ class SiteSettingsAccessTest extends TestCase
 
     public function test_the_owner_opens_site_settings_on_its_host_tab(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
 

@@ -7,7 +7,6 @@ use App\Jobs\SendInquiryNotificationJob;
 use App\Mail\InquiryReceivedMail;
 use App\Models\Guide;
 use App\Models\Inquiry;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -28,7 +27,7 @@ class InquiryTest extends TestCase
     /** An Arcadia account, signed in: a reader, its email verified unless said otherwise. */
     private function signInAsReader(array $attributes = []): User
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create([
+        $reader = User::factory()->create([
             'name' => 'María',
             'email' => 'maria@gmail.com',
             ...$attributes,
@@ -50,8 +49,7 @@ class InquiryTest extends TestCase
 
     private function signInAsOwner(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }
@@ -318,7 +316,7 @@ class InquiryTest extends TestCase
     {
         $this->get('/editor/requests')->assertRedirect();
 
-        $this->actingAs(User::factory()->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->create(['email_verified_at' => now()]));
         $this->get('/editor/requests')->assertForbidden();
     }
 }

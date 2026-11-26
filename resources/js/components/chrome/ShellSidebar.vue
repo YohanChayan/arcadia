@@ -9,6 +9,7 @@
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
+import { trans } from 'laravel-vue-i18n'
 import { PanelLeftClose, PanelLeft, MoreVertical, LogOut, UserPen, Languages } from '@lucide/vue'
 import BrandMark from '@/components/BrandMark.vue'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,7 @@ onUnmounted(() => window.removeEventListener('resize', syncToViewport))
 
 const user = computed(() => page.props.user)
 const userName = computed(() => user.value?.name || '')
-const userRole = computed(() => user.value?.role?.name || '')
+const userRole = computed(() => user.value?.role ? trans(`shell.roles.${user.value.role}`) : '')
 const initial = computed(() => userName.value.charAt(0).toUpperCase())
 
 const otherLocale = computed(() => (page.props.locale === 'es' ? 'en' : 'es'))

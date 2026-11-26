@@ -48,8 +48,7 @@ use Illuminate\Support\Facades\Route;
 | the words and what is shown and filed — guides, requests, terms, settings; a guide's own
 | screens work in the guide's language.
 |
-| The signed-in floor — verified, approved, a recognised role — then `role:admin`; and a user the
-| site did not admit at sign-in could not reach it anyway.
+| Signed in and verified, then `role:admin`: the owner's account, and no one else's.
 |
 | Guides are addressed by id here, not by their link token: the token is the public way in,
 | and rotating it must not break the editor's own URLs.
@@ -59,7 +58,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware(['disable-ssr', 'auth', 'approved', 'verified', 'has-role', 'role:admin'])
+Route::middleware(['disable-ssr', 'auth', 'verified', 'role:admin'])
     ->prefix('editor')
     ->name('editor.')
     ->where([

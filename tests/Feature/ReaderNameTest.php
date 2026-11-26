@@ -7,7 +7,6 @@ use App\Enums\Level;
 use App\Mail\GuideSharedMail;
 use App\Models\Guide;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -40,7 +39,7 @@ class ReaderNameTest extends TestCase
         $this->guide->latestVersion()->release();
         $this->guide->update(['status' => GuideStatus::PUBLISHED]);
 
-        $this->owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $this->owner = User::factory()->admin()->create();
         $this->actingAs($this->owner);
     }
 
@@ -72,7 +71,7 @@ class ReaderNameTest extends TestCase
 
     public function test_without_a_name_the_guide_uses_the_first_name_on_their_account(): void
     {
-        User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com', 'name' => 'Ana Pérez']);
+        User::factory()->create(['email' => 'ana@gmail.com', 'name' => 'Ana Pérez']);
         $this->post($this->readers(), ['email' => 'ana@gmail.com', 'notify' => false]);
         $reader = Reader::sole();
 
@@ -95,7 +94,7 @@ class ReaderNameTest extends TestCase
 
     public function test_the_guide_page_greets_the_reader_by_name_and_the_owner_by_none(): void
     {
-        $ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
+        $ana = User::factory()->create(['email' => 'ana@gmail.com']);
         $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $ana->id, 'name' => 'María']);
         $link = '/guide/'.$this->guide->link_token;
 

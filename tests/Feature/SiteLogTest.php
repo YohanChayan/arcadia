@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
 use App\Services\Site\ErrorLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,8 +25,7 @@ class SiteLogTest extends TestCase
         $this->path = tempnam(sys_get_temp_dir(), 'laravel-log');
         $this->app->instance(ErrorLog::class, new ErrorLog($this->path));
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }

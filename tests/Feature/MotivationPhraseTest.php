@@ -11,7 +11,6 @@ use App\Models\Guide;
 use App\Models\Item;
 use App\Models\Phrase;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\GuidePhraseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,13 +43,13 @@ class MotivationPhraseTest extends TestCase
         $this->item = $card->items()->create(['kind' => ItemKind::PRACTICE, 'title' => 'Una', 'body' => 'x', 'position' => 1]);
         $this->guide->latestVersion()->release();
 
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com', 'name' => 'Ana Pérez']);
+        $this->ana = User::factory()->create(['email' => 'ana@gmail.com', 'name' => 'Ana Pérez']);
         $this->reader = $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id, 'name' => 'María']);
     }
 
     private function signInAsOwner(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]));
+        $this->actingAs(User::factory()->admin()->create());
     }
 
     public function test_twenty_four_phrases_a_language_are_seeded_once_across_every_moment(): void

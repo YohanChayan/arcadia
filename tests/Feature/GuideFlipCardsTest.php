@@ -11,7 +11,6 @@ use App\Models\ActivityState;
 use App\Models\Guide;
 use App\Models\PromptTemplate;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\Section;
 use App\Models\User;
 use App\Services\ActivityImport;
@@ -53,7 +52,7 @@ class GuideFlipCardsTest extends TestCase
         $version->stages()->create(['title' => 'Fórmulas', 'goal' => 'Sumar una lista', 'position' => 1]);
         $version->release();
 
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => null]);
+        $this->ana = User::factory()->create();
         $this->reader = $this->guide->readers()->create(['email' => $this->ana->email, 'user_id' => $this->ana->id]);
     }
 
@@ -80,7 +79,7 @@ class GuideFlipCardsTest extends TestCase
 
     public function test_only_their_own_assignment_and_a_card_of_the_deck(): void
     {
-        $other = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $other = User::factory()->create();
         $theirs = $this->guide->readers()->create(['email' => $other->email, 'user_id' => $other->id]);
 
         $this->answer('carda', true, $theirs)->assertNotFound();
@@ -88,13 +87,13 @@ class GuideFlipCardsTest extends TestCase
         $this->assertSame(0, ActivityState::count());
 
         // The owner reading as-is plays it for the visit: nothing to save to.
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]))
+        $this->actingAs(User::factory()->admin()->create())
             ->get("/guide/{$this->guide->link_token}")->assertInertia(fn ($page) => $page->where('cards', null));
     }
 
     public function test_the_prompt_is_filled_with_the_list_and_answers_in_the_imports_shape(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->admin()->create(['email_verified_at' => now()]));
         $this->seed([QuickCheckPromptTemplateSeeder::class, FlipCardsPromptTemplateSeeder::class]);
         $template = PromptTemplate::query()->where('name', PromptTemplate::FLIP_CARDS)->sole();
 

@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\GuideStatus;
 use App\Enums\Level;
+use App\Enums\Role;
 use App\Models\Guide;
-use App\Models\Role;
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
@@ -31,7 +31,6 @@ class EmailRegistrationTest extends TestCase
 
         // Absolute links take their scheme from `APP_URL`; pin production's.
         config(['app.url' => 'https://arcadia.yhndevside.com']);
-        Role::firstOrCreate(['alias_number' => Role::ALIAS_READER], ['name' => 'Reader']);
 
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel para el trabajo', 'level' => Level::BASIC, 'status' => GuideStatus::PUBLISHED]);
         $this->guide->latestVersion()->release();
@@ -52,7 +51,7 @@ class EmailRegistrationTest extends TestCase
             ->component('auth/ResetPassword')->where('token', 'abc'));
     }
 
-    public function test_anyone_registers_as_a_reader_never_approved_and_is_asked_to_verify(): void
+    public function test_anyone_registers_as_a_reader_and_is_asked_to_verify(): void
     {
         Notification::fake();
 
@@ -60,8 +59,7 @@ class EmailRegistrationTest extends TestCase
 
         $ana = User::firstWhere('email', 'ana@gmail.com');
         $this->assertAuthenticatedAs($ana);
-        $this->assertSame('reader', $ana->membership->role->alias);
-        $this->assertNull($ana->approved_at);
+        $this->assertSame(Role::READER, $ana->fresh()->role);
 
         // Their guides wait behind the email.
         $this->get('/my-guides')->assertRedirect('/email/verify');
@@ -104,10 +102,26 @@ class EmailRegistrationTest extends TestCase
         $this->get('/guide/'.$this->guide->link_token)->assertOk()->assertInertia(fn ($page) => $page->component('Guide'));
     }
 
+    public function test_with_auto_verify_on_a_registration_is_verified_at_once(): void
+    {
+        Notification::fake();
+        config(['site.auto_verify_email' => true]);
+        $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com']);
+
+        $this->register()->assertRedirect('/my-guides');
+
+        $ana = User::firstWhere('email', 'ana@gmail.com');
+        $this->assertTrue($ana->hasVerifiedEmail());
+        $this->assertSame($ana->id, $reader->fresh()->user_id);
+        Notification::assertNotSentTo($ana, QueuedVerifyEmail::class);
+
+        $this->get('/guide/'.$this->guide->link_token)->assertOk()->assertInertia(fn ($page) => $page->component('Guide'));
+    }
+
     public function test_an_unverified_account_is_never_linked_at_assignment(): void
     {
         $squatter = User::factory()->unverified()->create(['email' => 'ana@gmail.com']);
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->post("/editor/guides/{$this->guide->id}/readers", ['email' => 'ana@gmail.com']);
 
@@ -117,7 +131,7 @@ class EmailRegistrationTest extends TestCase
 
     public function test_a_registered_reader_signs_in_with_their_password(): void
     {
-        $ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com', 'approved_at' => null]);
+        $ana = User::factory()->create(['email' => 'ana@gmail.com']);
 
         $this->post('/login', ['email' => 'ana@gmail.com', 'password' => 'password'])
             ->assertRedirect('/my-guides');
@@ -128,7 +142,7 @@ class EmailRegistrationTest extends TestCase
     public function test_the_reset_link_opens_on_arcadia(): void
     {
         Notification::fake();
-        $ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
+        $ana = User::factory()->create(['email' => 'ana@gmail.com']);
 
         $this->post('/forgot-password', ['email' => 'ana@gmail.com'])->assertSessionHasNoErrors();
 

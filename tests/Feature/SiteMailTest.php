@@ -12,7 +12,6 @@ use App\Mail\GuideSharedMail;
 use App\Mail\InquiryReceivedMail;
 use App\Models\Guide;
 use App\Models\Inquiry;
-use App\Models\Role;
 use App\Models\SentMail;
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
@@ -41,9 +40,8 @@ class SiteMailTest extends TestCase
         $this->freezeTime();
         config(['mail.business_address' => 'owner@arcadia.test']);
 
-        $this->owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create([
+        $this->owner = User::factory()->admin()->create([
             'email' => 'owner@arcadia.test',
-            'approved_at' => now(),
             'email_verified_at' => now(),
         ]);
     }
@@ -61,7 +59,7 @@ class SiteMailTest extends TestCase
     public function test_each_of_the_five_senders_is_recorded_without_its_body(): void
     {
         $guide = $this->guide();
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
+        $reader = User::factory()->create(['email' => 'bob@gmail.com']);
 
         // A reader added to a guide (the queue is sync in tests: the job runs at once).
         $this->actingAs($this->owner)->post("/editor/guides/{$guide->id}/readers", ['email' => 'ana@gmail.com', 'notify' => true]);

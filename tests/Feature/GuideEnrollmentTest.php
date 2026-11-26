@@ -9,7 +9,6 @@ use App\Jobs\SendAccessRequestNotificationJob;
 use App\Mail\AccessRequestedMail;
 use App\Models\AccessRequest;
 use App\Models\Guide;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -36,8 +35,8 @@ class GuideEnrollmentTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]);
-        $this->bob = User::factory()->withRole(Role::ALIAS_READER)->create(['name' => 'Bob Díaz', 'email' => 'bob@gmail.com', 'email_verified_at' => now()]);
+        $this->owner = User::factory()->admin()->create(['email_verified_at' => now()]);
+        $this->bob = User::factory()->create(['name' => 'Bob Díaz', 'email' => 'bob@gmail.com', 'email_verified_at' => now()]);
 
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel para el trabajo', 'level' => Level::BASIC]);
         $this->guide->update(['status' => GuideStatus::PUBLISHED]);
@@ -193,7 +192,7 @@ class GuideEnrollmentTest extends TestCase
     public function test_the_editor_home_counts_pending_requests_in_its_language(): void
     {
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel at work', 'level' => Level::BASIC]);
-        $carla = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $carla = User::factory()->create();
 
         $this->guide->accessRequests()->create(['user_id' => $this->bob->id]);
         $this->guide->accessRequests()->create(['user_id' => $carla->id])->decide(AccessRequestStatus::DECLINED, $this->owner);

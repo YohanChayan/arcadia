@@ -13,11 +13,10 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
  * Who a Google sign-in on Arcadia lets in.
  *
  * **Anyone whose Google email is verified** (2026-10-15): an account with no guide sees an empty
- * "My guides", and a guide still opens only for an assigned reader. Refused: an unverified email,
- * and an account Arcadia already knows but does not admit (an unapproved owner).
+ * "My guides", and a guide still opens only for an assigned reader. Refused: an unverified email.
  *
- * A first-time account is made through `HandleSocialAuthUser`, given a reader membership of
- * Arcadia, and linked to its assignments. **Never `approved_at`**: approval is the owner's.
+ * A first-time account is made through `HandleSocialAuthUser` — a reader, as every new account
+ * is — and linked to its assignments.
  *
  * **An unverified account with the same email is taken over, not joined.** Anyone may register
  * any address; if they registered this one first, its password is theirs. Google has now proved
@@ -42,10 +41,6 @@ class AdmitGoogleAccount
 
         $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if ($existing && $existing->membershipRole() !== null && ! $existing->isAdmitted()) {
-            return null;
-        }
-
         return DB::transaction(function () use ($google, $existing) {
             if ($existing && ! $existing->hasVerifiedEmail()) {
                 $existing->forceFill(['password' => Str::random(40), 'remember_token' => null])->save();
@@ -54,7 +49,6 @@ class AdmitGoogleAccount
 
             $user = $this->users->handle($google, AuthProvider::where('alias', 'google')->firstOrFail());
 
-            $user->joinAsReader();
             $this->assignments->handle($user->refresh());
 
             return $user;

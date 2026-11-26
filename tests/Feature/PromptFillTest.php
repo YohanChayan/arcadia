@@ -8,7 +8,6 @@ use App\Enums\PromptVariableType;
 use App\Models\Guide;
 use App\Models\PromptTemplate;
 use App\Models\PromptVariable;
-use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\PromptRenderer;
@@ -34,8 +33,7 @@ class PromptFillTest extends TestCase
 
         Queue::fake();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }

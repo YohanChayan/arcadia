@@ -7,8 +7,6 @@ use App\Enums\Level;
 use App\Http\Middleware\RecogniseDevice;
 use App\Models\Device;
 use App\Models\Guide;
-use App\Models\Membership;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\Devices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +37,7 @@ class DeviceLimitTest extends TestCase
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel para el trabajo', 'level' => Level::BASIC, 'status' => GuideStatus::PUBLISHED]);
         $this->guide->latestVersion()->release();
 
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
+        $this->ana = User::factory()->create(['email' => 'ana@gmail.com']);
         $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id]);
     }
 
@@ -104,7 +102,7 @@ class DeviceLimitTest extends TestCase
 
         $this->assertModelMissing($out);
         $this->assertSame(3, Device::count());
-        $this->assertNotNull(Membership::where('user_id', $this->ana->id)->value('devices_replaced_at'));
+        $this->assertNotNull($this->ana->fresh()->devices_replaced_at);
         $this->get($this->link())->assertOk();
     }
 
@@ -149,7 +147,7 @@ class DeviceLimitTest extends TestCase
         $this->openInNewBrowser()->assertOk();
         $device = Device::sole();
 
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
         $this->actingAs($owner)->delete("/editor/accounts/{$this->ana->id}/devices/{$device->id}")->assertRedirect();
         $this->assertModelMissing($device);
 
@@ -162,27 +160,29 @@ class DeviceLimitTest extends TestCase
 
     public function test_the_owner_sets_an_accounts_own_limit(): void
     {
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->put("/editor/accounts/{$this->ana->id}/device-limit", ['limit' => 4])->assertRedirect();
+        // The limit is the account's own now; a test signs in with the instance it holds.
+        $this->ana->refresh();
         $this->fillTheSlots();
         $this->openInNewBrowser()->assertOk();
         $this->assertSame(4, Device::count());
 
         // Blank returns it to the site's.
         $this->actingAs($owner)->put("/editor/accounts/{$this->ana->id}/device-limit", ['limit' => null]);
-        $this->assertNull(Membership::where('user_id', $this->ana->id)->value('device_limit'));
+        $this->assertNull($this->ana->fresh()->device_limit);
 
         $this->actingAs($owner)->put("/editor/accounts/{$this->ana->id}/device-limit", ['limit' => 0])
             ->assertSessionHasErrors('limit');
     }
 
-    public function test_the_owner_manages_only_arcadias_accounts_and_is_never_counted(): void
+    public function test_the_owner_manages_only_accounts_that_exist_and_is_never_counted(): void
     {
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
-        $noMembership = User::factory()->create();
+        $owner = User::factory()->admin()->create();
+        $unknown = User::query()->max('id') + 1;
 
-        $this->actingAs($owner)->put("/editor/accounts/{$noMembership->id}/device-limit", ['limit' => 5])->assertNotFound();
+        $this->actingAs($owner)->put("/editor/accounts/{$unknown}/device-limit", ['limit' => 5])->assertNotFound();
 
         // The owner reads the guide without becoming a device.
         $this->actingAs($owner)->get($this->link())->assertOk();
@@ -194,7 +194,7 @@ class DeviceLimitTest extends TestCase
         $this->openInNewBrowser();
         $this->guide->readers()->create(['email' => 'bob@gmail.com']);
 
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->get("/editor/guides/{$this->guide->id}/readers")
             ->assertInertia(fn ($page) => $page

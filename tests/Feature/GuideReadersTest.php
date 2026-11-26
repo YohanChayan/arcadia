@@ -7,7 +7,6 @@ use App\Enums\ItemKind;
 use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,8 +27,7 @@ class GuideReadersTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->owner = User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]);
         $this->actingAs($this->owner);
@@ -66,7 +64,7 @@ class GuideReadersTest extends TestCase
         $one = $card->items()->create(['kind' => ItemKind::PRACTICE, 'title' => 'Una', 'body' => 'x', 'position' => 1]);
         $card->items()->create(['kind' => ItemKind::PRACTICE, 'title' => 'Dos', 'body' => 'x', 'position' => 2]);
 
-        $ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
+        $ana = User::factory()->create(['email' => 'ana@gmail.com']);
         $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $ana->id]);
         $this->guide->readers()->create(['email' => 'bob@gmail.com']);
 
@@ -167,7 +165,7 @@ class GuideReadersTest extends TestCase
 
     public function test_only_arcadias_admin_reaches_the_screen(): void
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => now()]);
+        $reader = User::factory()->create();
 
         $this->actingAs($reader)->get($this->readersUrl())->assertForbidden();
         $this->actingAs($reader)->post($this->readersUrl(), ['email' => 'x@gmail.com'])->assertForbidden();

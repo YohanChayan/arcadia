@@ -10,7 +10,6 @@ use App\Enums\PromptSectionKind;
 use App\Models\Guide;
 use App\Models\Item;
 use App\Models\PromptTemplate;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityImport;
 use App\Services\GuideImport;
@@ -36,7 +35,7 @@ class QuickCheckPromptTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->admin()->create(['email_verified_at' => now()]));
         $this->seed(QuickCheckPromptTemplateSeeder::class);
 
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel', 'level' => Level::BASIC, 'status' => GuideStatus::PUBLISHED]);

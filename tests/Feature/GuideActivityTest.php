@@ -10,7 +10,6 @@ use App\Enums\Level;
 use App\Enums\SectionKind;
 use App\Models\Guide;
 use App\Models\Item;
-use App\Models\Role;
 use App\Models\Section;
 use App\Models\Stage;
 use App\Models\User;
@@ -72,7 +71,7 @@ class GuideActivityTest extends TestCase
 
     private function asReader(): static
     {
-        $user = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $user = User::factory()->create();
         $this->guide->readers()->create(['email' => $user->email, 'user_id' => $user->id]);
 
         return $this->actingAs($user);
@@ -80,7 +79,7 @@ class GuideActivityTest extends TestCase
 
     private function asOwner(): static
     {
-        return $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        return $this->actingAs(User::factory()->admin()->create(['email_verified_at' => now()]));
     }
 
     public function test_a_reader_gets_no_answer_explanation_brief_or_evidence(): void

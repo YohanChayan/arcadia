@@ -8,7 +8,6 @@ use App\Assistant\Models\Turn;
 use App\Assistant\TurnStatus;
 use App\Enums\Level;
 use App\Models\Guide;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +28,7 @@ class SiteAgentsTest extends TestCase
         $this->freezeTime();
         config(['assistant.provider' => 'gemini', 'ai.providers.gemini.key' => 'test-key']);
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }

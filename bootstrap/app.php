@@ -2,9 +2,7 @@
 
 use App\Http\Middleware\DisableSsrForAuth;
 use App\Http\Middleware\EnsureEmailIsVerified;
-use App\Http\Middleware\EnsureUserHasRecognisedRole;
 use App\Http\Middleware\EnsureUserHasRole;
-use App\Http\Middleware\EnsureUserIsApproved;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecogniseDevice;
 use App\Http\Middleware\RemoveTrailingSlash;
@@ -57,8 +55,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'disable-ssr' => DisableSsrForAuth::class,
             'verified' => EnsureEmailIsVerified::class,
-            'approved' => EnsureUserIsApproved::class,
-            'has-role' => EnsureUserHasRecognisedRole::class,
             'role' => EnsureUserHasRole::class,
             'device' => RecogniseDevice::class,
         ]);

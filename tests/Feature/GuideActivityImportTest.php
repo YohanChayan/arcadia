@@ -9,7 +9,6 @@ use App\Enums\Level;
 use App\Enums\SectionKind;
 use App\Models\Guide;
 use App\Models\Item;
-use App\Models\Role;
 use App\Models\Section;
 use App\Models\Stage;
 use App\Models\User;
@@ -40,7 +39,7 @@ class GuideActivityImportTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->admin()->create(['email_verified_at' => now()]));
 
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel', 'level' => Level::BASIC, 'status' => GuideStatus::PUBLISHED]);
         $draft = $this->guide->latestVersion();

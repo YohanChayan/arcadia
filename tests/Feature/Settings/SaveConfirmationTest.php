@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Role;
 use App\Models\User;
 
 /*
@@ -9,7 +8,7 @@ use App\Models\User;
  */
 
 test('saving the profile says so', function () {
-    $user = User::factory()->withRole(Role::ALIAS_READER)->create();
+    $user = User::factory()->create();
 
     $this->actingAs($user)
         ->patch(route('profile.update'), ['name' => 'Ana', 'email' => $user->email])
@@ -20,7 +19,7 @@ test('saving the profile says so', function () {
 });
 
 test('changing the password says so', function () {
-    $user = User::factory()->withRole(Role::ALIAS_READER)->create();
+    $user = User::factory()->create();
 
     $this->actingAs($user)
         ->withSession(['auth.password_confirmed_at' => time()])

@@ -9,7 +9,6 @@ use App\Enums\InquiryPurpose;
 use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Inquiry;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\GuideImport;
 use Illuminate\Database\Seeder;
@@ -92,10 +91,7 @@ class DemoSeeder extends Seeder
 
     private function reader(string $name, string $email): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'password', 'email_verified_at' => now()]);
-        $user->membership()->create(['role_id' => Role::where('alias_number', Role::ALIAS_READER)->firstOrFail()->id]);
-
-        return $user;
+        return User::create(['name' => $name, 'email' => $email, 'password' => 'password', 'email_verified_at' => now()]);
     }
 
     /** @return array<string, mixed> */

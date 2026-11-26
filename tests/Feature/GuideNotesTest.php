@@ -10,7 +10,6 @@ use App\Models\Guide;
 use App\Models\Item;
 use App\Models\Note;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\Stage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,7 +46,7 @@ class GuideNotesTest extends TestCase
 
         $this->guide->latestVersion()->release();
 
-        $this->ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
+        $this->ana = User::factory()->create(['email' => 'ana@gmail.com']);
         $this->reader = $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id]);
     }
 
@@ -108,7 +107,7 @@ class GuideNotesTest extends TestCase
         $this->actingAs($this->ana);
         $id = $this->postJson($this->notesUrl(), ['target_kind' => 'item', 'target_key' => $this->video->key, 'body' => 'Mía'])->json('id');
 
-        $bob = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
+        $bob = User::factory()->create(['email' => 'bob@gmail.com']);
         $bobsReader = $this->guide->readers()->create(['email' => 'bob@gmail.com', 'user_id' => $bob->id]);
         $this->actingAs($bob);
 
@@ -123,7 +122,7 @@ class GuideNotesTest extends TestCase
 
     public function test_the_owner_reading_the_guide_gets_no_notes(): void
     {
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->get($this->link())->assertInertia(fn ($page) => $page->where('notes', null));
     }

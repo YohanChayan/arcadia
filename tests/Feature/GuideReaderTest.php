@@ -9,7 +9,6 @@ use App\Enums\ItemKind;
 use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Item;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\GuidePresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,7 +55,7 @@ class GuideReaderTest extends TestCase
     /** A signed-in reader of this guide: since 2026-10-15 the link opens only for one. */
     private function asReader(): static
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $reader = User::factory()->create();
         $this->guide->readers()->create(['email' => $reader->email, 'user_id' => $reader->id]);
 
         return $this->actingAs($reader);
@@ -64,7 +63,7 @@ class GuideReaderTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]);
+        return User::factory()->admin()->create(['email_verified_at' => now()]);
     }
 
     public function test_a_published_released_guide_opens_by_its_link(): void

@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Assistant\Agents\Planner;
 use App\Assistant\Agents\Speaker;
 use App\Assistant\Models\Conversation;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -139,7 +138,7 @@ class AssistantChatTest extends TestCase
 
     public function test_only_the_owner_reaches_the_test_chat(): void
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => now(), 'email_verified_at' => now()]);
+        $reader = User::factory()->create(['email_verified_at' => now()]);
 
         $this->actingAs($reader)
             ->postJson(route('editor.assistant.messages'), ['message' => 'Hola'])
@@ -151,7 +150,7 @@ class AssistantChatTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]);
+        return User::factory()->admin()->create(['email_verified_at' => now()]);
     }
 
     /**

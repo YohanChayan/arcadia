@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Role;
 use App\Models\Device;
 use App\Models\User;
 use App\Services\Devices;
@@ -58,7 +59,7 @@ class RecogniseDevice
 
         $user = $request->user();
 
-        if (! $user || ! $user->hasVerifiedEmail() || $user->membershipRole()?->alias === 'admin') {
+        if (! $user || ! $user->hasVerifiedEmail() || $user->role === Role::ADMIN) {
             return null;
         }
 

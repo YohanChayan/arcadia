@@ -6,7 +6,6 @@ use App\Enums\GuideStatus;
 use App\Enums\Level;
 use App\Models\Guide;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,8 +21,7 @@ class ReaderDirectoryTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }
@@ -107,7 +105,7 @@ class ReaderDirectoryTest extends TestCase
 
     public function test_a_reader_cannot_see_who_else_reads(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->create(['email_verified_at' => now()]));
 
         $this->get('/editor/readers')->assertForbidden();
     }

@@ -7,7 +7,6 @@ use App\Enums\Level;
 use App\Mail\GuideSharedMail;
 use App\Models\Guide;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -31,7 +30,7 @@ class GuideSharedMailTest extends TestCase
         URL::forceScheme('https');
         Mail::fake();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]));
+        $this->actingAs(User::factory()->admin()->create());
     }
 
     private function guide(bool $readable = true): Guide
@@ -127,7 +126,7 @@ class GuideSharedMailTest extends TestCase
     public function test_an_accepted_request_is_told_it_has_access(): void
     {
         $guide = $this->guide();
-        $other = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
+        $other = User::factory()->create(['email' => 'bob@gmail.com']);
         $request = $guide->accessRequests()->create(['user_id' => $other->id]);
 
         $this->post("/editor/guides/{$guide->id}/access-requests/{$request->id}");

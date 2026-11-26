@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -98,11 +97,11 @@ class LandingTest extends TestCase
     {
         $this->get('/')->assertInertia(fn ($page) => $page->where('requester', null));
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)
+        $this->actingAs(User::factory()
             ->create(['email' => 'ana@gmail.com', 'email_verified_at' => null]));
         $this->get('/')->assertInertia(fn ($page) => $page->where('requester', null));
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']));
+        $this->actingAs(User::factory()->create(['email' => 'bob@gmail.com']));
         $this->get('/')->assertInertia(fn ($page) => $page->where('requester.email', 'bob@gmail.com'));
     }
 

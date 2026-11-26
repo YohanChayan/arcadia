@@ -10,7 +10,6 @@ use App\Models\Category;
 use App\Models\Guide;
 use App\Models\GuideImage;
 use App\Models\PromptTemplate;
-use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\CoverPromptTemplateSeeder;
 use Database\Seeders\GuideFlyerPromptTemplateSeeder;
@@ -38,8 +37,7 @@ class GuideImageTest extends TestCase
 
         Storage::fake(GuideImage::DISK);
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
 
@@ -264,8 +262,7 @@ class GuideImageTest extends TestCase
 
     public function test_a_reader_cannot_reach_the_images_screen(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->create([
             'email_verified_at' => now(),
         ]));
 
@@ -281,7 +278,7 @@ class GuideImageTest extends TestCase
         $this->guide->latestVersion()->release();
         $image = $this->guide->images()->sole();
 
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com', 'email_verified_at' => now()]);
+        $reader = User::factory()->create(['email' => 'ana@gmail.com', 'email_verified_at' => now()]);
         $this->guide->readers()->create(['email' => $reader->email, 'user_id' => $reader->id]);
 
         $this->actingAs($reader)->get('/guide/'.$this->guide->link_token)

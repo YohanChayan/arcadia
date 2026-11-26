@@ -3,8 +3,7 @@ export type User = {
     name: string;
     email: string;
     email_verified_at: string | null;
-    approved_at: string | null;
-    role: { name: string; alias_number: number; alias: string } | null;
+    role: 'admin' | 'reader';
 };
 
 export type Passkey = {

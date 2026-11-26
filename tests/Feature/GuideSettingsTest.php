@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\GuideSettingsSeeder;
@@ -19,8 +18,7 @@ class GuideSettingsTest extends TestCase
 
     private function signInAsOwner(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }
@@ -115,7 +113,7 @@ class GuideSettingsTest extends TestCase
     {
         $this->put('/editor/settings', ['price' => '1'])->assertRedirect();
 
-        $this->actingAs(User::factory()->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->create(['email_verified_at' => now()]));
         $this->put('/editor/settings', ['price' => '1'])->assertForbidden();
 
         $this->assertSame(0, Setting::count());

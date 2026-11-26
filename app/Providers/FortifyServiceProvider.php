@@ -7,12 +7,8 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\PasskeySignedInResponse;
 use App\Http\Responses\SignedInResponse;
 use App\Http\Responses\VerifiedEmailResponse;
-use App\Models\User;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -23,8 +19,6 @@ use Laravel\Fortify\Contracts\VerifyEmailResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
-use Laravel\Passkeys\Contracts\PasskeyUser;
-use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -49,13 +43,6 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(VerifyEmailResponse::class, VerifiedEmailResponse::class);
         $this->app->singleton(PasskeyLoginResponse::class, PasskeySignedInResponse::class);
 
-        // What Arcadia gives a new account — a reader membership.
-        Event::listen(Registered::class, function (Registered $event) {
-            if ($event->user instanceof User) {
-                $event->user->joinAsReader();
-            }
-        });
-
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
@@ -68,25 +55,6 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
-
-        // Fortify's own check, plus Arcadia's admission: an owner or a reader. A refused user
-        // fails exactly as a wrong password does — same message, same throttle — so the form
-        // says nothing about which accounts exist.
-        Fortify::authenticateUsing(function (Request $request): ?User {
-            $user = User::where(Fortify::username(), $request->input(Fortify::username()))->first();
-
-            if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
-                return null;
-            }
-
-            return $user->isAdmitted() ? $user : null;
-        });
-
-        // A passkey signs in without `authenticateUsing` (the package logs the user in itself),
-        // so admission is asked again here: a passkey registered before a membership was removed
-        // must not outlive it.
-        Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user): bool => $user instanceof User
-            && $user->isAdmitted());
     }
 
     /**

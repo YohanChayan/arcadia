@@ -6,7 +6,6 @@ use App\Enums\AccessRequestStatus;
 use App\Enums\GuideStatus;
 use App\Enums\Level;
 use App\Models\Guide;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +28,7 @@ class GuideVisitsTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now(), 'email_verified_at' => now()]);
+        $this->owner = User::factory()->admin()->create(['email_verified_at' => now()]);
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel para el trabajo', 'level' => Level::BASIC]);
         $this->guide->update(['status' => GuideStatus::PUBLISHED, 'open_for_enrollment' => true]);
         $this->guide->latestVersion()->release();
@@ -67,7 +66,7 @@ class GuideVisitsTest extends TestCase
 
     public function test_readers_the_owner_and_crawlers_are_not_counted(): void
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['email_verified_at' => now()]);
+        $reader = User::factory()->create(['email_verified_at' => now()]);
         $this->guide->readers()->create(['email' => $reader->email, 'user_id' => $reader->id]);
 
         $this->actingAs($reader)->get($this->link())->assertOk();
@@ -83,7 +82,7 @@ class GuideVisitsTest extends TestCase
 
     public function test_a_removed_reader_is_not_counted(): void
     {
-        $removed = User::factory()->withRole(Role::ALIAS_READER)->create(['email_verified_at' => now()]);
+        $removed = User::factory()->create(['email_verified_at' => now()]);
         $this->guide->readers()->create(['email' => $removed->email, 'user_id' => $removed->id])->delete();
 
         $this->actingAs($removed)->get($this->link())->assertOk();
@@ -97,8 +96,8 @@ class GuideVisitsTest extends TestCase
             ['guide_id' => $this->guide->id, 'day' => now()->subDays(40)->toDateString(), 'visits' => 5],
             ['guide_id' => $this->guide->id, 'day' => now()->subDays(2)->toDateString(), 'visits' => 3],
         ]);
-        $ana = User::factory()->withRole(Role::ALIAS_READER)->create();
-        $bob = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $ana = User::factory()->create();
+        $bob = User::factory()->create();
         $this->guide->accessRequests()->create(['user_id' => $ana->id])->decide(AccessRequestStatus::APPROVED, $this->owner);
         $old = $this->guide->accessRequests()->create(['user_id' => $bob->id]);
         $old->forceFill(['created_at' => now()->subDays(40)])->save();
@@ -130,7 +129,7 @@ class GuideVisitsTest extends TestCase
         ]);
         $other = Guide::create(['locale' => 'es', 'title' => 'Canva', 'level' => Level::BASIC]);
         DB::table('guide_visits')->insert(['guide_id' => $other->id, 'day' => now()->toDateString(), 'visits' => 9]);
-        $ana = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $ana = User::factory()->create();
         $this->guide->accessRequests()->create(['user_id' => $ana->id])->decide(AccessRequestStatus::APPROVED, $this->owner);
 
         $this->actingAs($this->owner)->get('/editor/guides')

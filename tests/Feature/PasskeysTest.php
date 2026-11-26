@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -35,7 +34,7 @@ class PasskeysTest extends TestCase
         $this->assertTrue(Features::enabled(Features::passkeys()));
 
         $this->get('/login')->assertInertia(fn ($page) => $page->where('canUsePasskeys', true));
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create())
+        $this->actingAs(User::factory()->create())
             ->get('/user/confirm-password')
             ->assertInertia(fn ($page) => $page->component('auth/ConfirmPassword')->where('canUsePasskeys', true));
     }
@@ -49,7 +48,7 @@ class PasskeysTest extends TestCase
 
         $this->get('/login')->assertInertia(fn ($page) => $page->where('canUsePasskeys', false));
 
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $reader = User::factory()->create();
         $this->actingAs($reader)
             ->get('/user/confirm-password')
             ->assertInertia(fn ($page) => $page->where('canUsePasskeys', false));
@@ -58,18 +57,12 @@ class PasskeysTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('canManagePasskeys', false));
     }
 
-    public function test_a_passkey_signs_in_only_whom_arcadia_admits(): void
+    public function test_a_passkey_signs_in_the_owner_and_a_reader_alike(): void
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create();
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
-        $unapprovedOwner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => null]);
-        $nobody = User::factory()->create();
+        $reader = User::factory()->create();
+        $owner = User::factory()->admin()->create();
 
         $this->assertTrue(Passkeys::allowsLogin($this->signInRequest(), $this->passkeyOf($reader)));
         $this->assertTrue(Passkeys::allowsLogin($this->signInRequest(), $this->passkeyOf($owner)));
-
-        // A membership removed after the passkey was added: the passkey goes with it.
-        $this->assertFalse(Passkeys::allowsLogin($this->signInRequest(), $this->passkeyOf($nobody)));
-        $this->assertFalse(Passkeys::allowsLogin($this->signInRequest(), $this->passkeyOf($unapprovedOwner)));
     }
 }

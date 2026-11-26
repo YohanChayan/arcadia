@@ -9,7 +9,6 @@ use App\Enums\PromptVariableType;
 use App\Models\Guide;
 use App\Models\Inquiry;
 use App\Models\PromptTemplate;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -30,8 +29,7 @@ class GuideProvenanceTest extends TestCase
 
         Queue::fake();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }

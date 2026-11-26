@@ -6,7 +6,6 @@ use App\Enums\PromptSectionKind;
 use App\Enums\PromptVariableType;
 use App\Models\PromptSection;
 use App\Models\PromptTemplate;
-use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\PromptTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,8 +25,7 @@ class PromptTemplateTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        $this->actingAs(User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]));
     }
@@ -273,7 +271,7 @@ class PromptTemplateTest extends TestCase
 
     public function test_only_the_owner_edits_prompts(): void
     {
-        $this->actingAs(User::factory()->create(['approved_at' => now(), 'email_verified_at' => now()]));
+        $this->actingAs(User::factory()->create(['email_verified_at' => now()]));
 
         $this->get('/editor/prompts')->assertForbidden();
         $this->post('/editor/prompts', ['name' => 'x'])->assertForbidden();

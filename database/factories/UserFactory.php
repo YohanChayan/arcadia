@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Role;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +31,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => Role::READER,
         ];
     }
 
@@ -44,13 +45,11 @@ class UserFactory extends Factory
         ]);
     }
 
-    /** A membership of Arcadia with the role of that `alias_number`. */
-    public function withRole(int $aliasNumber): static
+    /** The owner, whom the editor opens for. */
+    public function admin(): static
     {
-        return $this->afterCreating(function (User $user) use ($aliasNumber) {
-            $role = Role::firstOrCreate(['alias_number' => $aliasNumber], ['name' => Role::aliasFor($aliasNumber)]);
-
-            $user->membership()->create(['role_id' => $role->id]);
-        });
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::ADMIN,
+        ]);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Role;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -18,13 +18,10 @@ class UserSeeder extends Seeder
             'name' => 'Yohan Chayan',
             'password' => Hash::make('yhndev0YHN'),
             'email_verified_at' => now(),
-            'approved_at' => now(),
         ]);
 
-        // The admin role is a membership of Arcadia, not a column on the user.
-        $user->membership()->firstOrCreate(
-            [],
-            ['role_id' => Role::where('alias_number', Role::ALIAS_ADMIN)->value('id')],
-        );
+        // The owner: the one account the editor opens for — on an account that already exists too,
+        // which is how production's owner became the admin. Never mass-assignable.
+        $user->forceFill(['role' => Role::ADMIN])->save();
     }
 }

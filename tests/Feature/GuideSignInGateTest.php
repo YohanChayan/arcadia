@@ -7,11 +7,11 @@ use App\Enums\AccessRequestStatus;
 use App\Enums\GuideStatus;
 use App\Enums\Level;
 use App\Enums\Palette;
+use App\Enums\Role;
 use App\Models\AccessRequest;
 use App\Models\AuthProvider;
 use App\Models\Guide;
 use App\Models\Reader;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +40,6 @@ class GuideSignInGateTest extends TestCase
         parent::setUp();
 
         AuthProvider::firstOrCreate(['alias' => 'google', 'icon' => 'google.svg']);
-        Role::firstOrCreate(['alias_number' => Role::ALIAS_READER], ['name' => 'Reader']);
 
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel para el trabajo', 'level' => Level::BASIC, 'status' => GuideStatus::PUBLISHED]);
         $this->guide->latestVersion()->release();
@@ -100,9 +99,8 @@ class GuideSignInGateTest extends TestCase
 
         $user = User::firstWhere('email', 'Ana@Gmail.com');
         $this->assertAuthenticatedAs($user);
-        $this->assertNull($user->approved_at);
         $this->assertNotNull($user->email_verified_at);
-        $this->assertSame('reader', $user->membership->role->alias);
+        $this->assertSame(Role::READER, $user->fresh()->role);
         $this->assertSame($user->id, $reader->fresh()->user_id);
 
         $this->get($this->link())->assertOk()->assertInertia(fn ($page) => $page->component('Guide'));
@@ -155,7 +153,7 @@ class GuideSignInGateTest extends TestCase
 
     public function test_without_a_google_sign_in_adding_a_passkey_still_asks_to_confirm(): void
     {
-        $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create())
+        $this->actingAs(User::factory()->create())
             ->get('/user/passkeys/options')
             ->assertRedirect(route('password.confirm'));
     }
@@ -169,8 +167,7 @@ class GuideSignInGateTest extends TestCase
 
         $stranger = User::firstWhere('email', 'stranger@gmail.com');
         $this->assertAuthenticatedAs($stranger);
-        $this->assertSame('reader', $stranger->membership->role->alias);
-        $this->assertNull($stranger->approved_at);
+        $this->assertSame(Role::READER, $stranger->fresh()->role);
 
         $this->get('/my-guides')->assertInertia(fn ($page) => $page->has('guides', 0));
         $this->get($this->link())->assertOk()->assertInertia(fn ($page) => $page
@@ -183,7 +180,6 @@ class GuideSignInGateTest extends TestCase
     {
         // Someone registered this address first, with a password of their own, and never verified it.
         $squatter = User::factory()->unverified()->create(['email' => 'ana@gmail.com']);
-        $squatter->membership()->create(['role_id' => Role::where('alias_number', Role::ALIAS_READER)->first()->id]);
         $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com']);
         $this->assertNull($reader->user_id);
 
@@ -209,11 +205,10 @@ class GuideSignInGateTest extends TestCase
         $this->assertSame(0, User::count());
     }
 
-    public function test_an_account_without_a_membership_assigned_a_guide_becomes_a_reader_and_stays_unapproved(): void
+    public function test_an_existing_account_assigned_a_guide_signs_in_with_google_as_itself(): void
     {
         $client = User::factory()->create([
             'email' => 'ana@gmail.com',
-            'approved_at' => null,
         ]);
         $this->guide->readers()->create(['email' => 'ana@gmail.com']);
 
@@ -222,13 +217,12 @@ class GuideSignInGateTest extends TestCase
 
         $this->assertAuthenticatedAs($client);
         $this->assertSame(1, User::count());
-        $this->assertSame('reader', $client->fresh()->membership->role->alias);
-        $this->assertNull($client->fresh()->approved_at);
+        $this->assertSame(Role::READER, $client->fresh()->role);
     }
 
     public function test_the_owner_may_sign_in_with_google_and_lands_in_the_editor(): void
     {
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['email' => 'owner@gmail.com', 'approved_at' => now()]);
+        $owner = User::factory()->admin()->create(['email' => 'owner@gmail.com']);
 
         $this->google('owner@gmail.com');
         $this->get('/auth/google/callback')->assertRedirect('/editor');
@@ -238,7 +232,7 @@ class GuideSignInGateTest extends TestCase
 
     public function test_a_reader_removed_from_every_guide_can_still_sign_in(): void
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
+        $reader = User::factory()->create(['email' => 'ana@gmail.com']);
         $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $reader->id])->delete();
 
         $this->google('ana@gmail.com');
@@ -262,7 +256,7 @@ class GuideSignInGateTest extends TestCase
 
     public function test_a_removed_reader_is_told_it_is_no_longer_available_and_given_none_of_its_content(): void
     {
-        $reader = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $reader = User::factory()->create();
         $this->guide->readers()->create(['email' => $reader->email, 'user_id' => $reader->id])->delete();
 
         $this->actingAs($reader)->get($this->link())
@@ -282,7 +276,7 @@ class GuideSignInGateTest extends TestCase
     public function test_another_account_is_told_it_is_not_shared_and_may_ask_once_while_it_is_open(): void
     {
         Queue::fake();
-        $other = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
+        $other = User::factory()->create(['email' => 'bob@gmail.com']);
 
         // Closed for enrollment, as every guide starts: "not open yet", and nothing to ask.
         $this->actingAs($other)->get($this->link())
@@ -308,9 +302,9 @@ class GuideSignInGateTest extends TestCase
 
     public function test_the_owner_approves_a_request_and_the_account_becomes_a_reader(): void
     {
-        $other = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
+        $other = User::factory()->create(['email' => 'bob@gmail.com']);
         $request = $this->guide->accessRequests()->create(['user_id' => $other->id]);
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->get("/editor/guides/{$this->guide->id}/readers")
             ->assertInertia(fn ($page) => $page->where('accessRequests.0.email', 'bob@gmail.com'));
@@ -327,10 +321,10 @@ class GuideSignInGateTest extends TestCase
 
     public function test_the_owner_declines_a_request_and_the_account_is_told_it_has_no_access(): void
     {
-        $other = User::factory()->withRole(Role::ALIAS_READER)->create();
+        $other = User::factory()->create();
         $request = $this->guide->accessRequests()->create(['user_id' => $other->id]);
         $this->guide->update(['open_for_enrollment' => true]);
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->delete("/editor/guides/{$this->guide->id}/access-requests/{$request->id}")->assertRedirect();
 
@@ -350,7 +344,7 @@ class GuideSignInGateTest extends TestCase
         $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com']);
         $reader->paint(Palette::FOREST, Accent::AMBER, Reader::BY_READER);
         $reader->delete();
-        $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
+        $owner = User::factory()->admin()->create();
 
         $this->actingAs($owner)->post("/editor/guides/{$this->guide->id}/readers", ['email' => 'ana@gmail.com'])
             ->assertSessionHasNoErrors();

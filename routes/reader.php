@@ -14,9 +14,8 @@ use Illuminate\Support\Facades\Route;
 | The reader's own pages
 |--------------------------------------------------------------------------
 |
-| A signed-in reader's guides, in every language: `/my-guides`, named `reader.*`. Behind the floor and `role:reader` — the reader role of an Arcadia
-| membership — and **not** `approved`: the membership is a reader's admission, and Arcadia never
-| approves an account (`docs/architecture.md`).
+| A signed-in reader's guides, in every language: `/my-guides`, named `reader.*`. Signed in, verified and `role:reader` — the
+| account's own role (`users.role`).
 |
 | A reader's colours are saved here from the dashboard and from the guide page alike; their ticks,
 | from the guide page; their notes, from the guide page too. Every one of them counts the browser as one of the reader's devices
@@ -24,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware(['disable-ssr', 'auth', 'verified', 'has-role', 'role:reader', 'device'])
+Route::middleware(['disable-ssr', 'auth', 'verified', 'role:reader', 'device'])
     ->name('reader.')
     ->where(['reader' => '[0-9]+', 'note' => '[0-9]+'])
     ->group(function () {

@@ -8,6 +8,7 @@ use App\Enums\ActivityFamily;
 use App\Enums\GuideStatus;
 use App\Enums\Palette;
 use App\Enums\PhraseMoment;
+use App\Enums\Role;
 use App\Http\Middleware\RecogniseDevice;
 use App\Models\AccessRequest;
 use App\Models\ActivityState;
@@ -85,7 +86,7 @@ class GuidePageController
         }
 
         $reader = $guide->readers()->withTrashed()->where('user_id', $user->id)->first();
-        $owner = $user->membershipRole()?->alias === 'admin';
+        $owner = $user->role === Role::ADMIN;
 
         if (! $owner && ($reader === null || $reader->trashed())) {
             return $this->presentation($request, $guide, $presentation, $visits, $this->stateFor($request, $guide, $reader));
@@ -208,7 +209,7 @@ class GuidePageController
             // The way in for a signed-out visitor; for an account, which one it is.
             'signInUrl' => $user ? null : $request->url().'?signin=1',
             'email' => $user?->email,
-            'myGuidesUrl' => $user && $user->membershipRole()?->alias === 'reader' ? route('reader.home', absolute: false) : null,
+            'myGuidesUrl' => $user?->role === Role::READER ? route('reader.home', absolute: false) : null,
             'accessUrl' => $state === 'open' ? route('guide.access', $guide->link_token) : null,
             'messageMax' => AccessRequest::MAX_MESSAGE,
             'preview' => false,

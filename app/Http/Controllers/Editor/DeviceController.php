@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Editor;
 
 use App\Models\Device;
-use App\Models\Membership;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -18,7 +18,7 @@ class DeviceController
 {
     public function destroy(int $user, int $device): RedirectResponse
     {
-        Device::query()->where('user_id', $this->member($user)->user_id)->findOrFail($device)->delete();
+        Device::query()->where('user_id', User::query()->findOrFail($user)->id)->findOrFail($device)->delete();
 
         return back()->with('success', __('editor.devices.flash.revoked'));
     }
@@ -27,14 +27,8 @@ class DeviceController
     {
         $validated = $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:20']]);
 
-        $this->member($user)->update(['device_limit' => $validated['limit'] ?? null]);
+        User::query()->findOrFail($user)->forceFill(['device_limit' => $validated['limit'] ?? null])->save();
 
         return back()->with('success', __('editor.devices.flash.limit'));
-    }
-
-    /** An Arcadia member only: the owner manages Arcadia's readers, not every account on the site. */
-    private function member(int $user): Membership
-    {
-        return Membership::query()->where('user_id', $user)->firstOrFail();
     }
 }

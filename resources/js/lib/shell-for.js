@@ -9,11 +9,11 @@
  * owner, the reader's for a reader. Everything else is the public shell.
  */
 const isReaderPage = (component, user) => (component.startsWith('reader/') && component !== 'reader/DeviceLimit')
-    || (component === 'Guide' && user?.role?.alias === 'reader')
+    || (component === 'Guide' && user?.role === 'reader')
 
 export const shellFor = (component, user) => {
     if (component?.startsWith('editor/')) return 'editor'
-    if (component?.startsWith('settings/')) return user?.role?.alias === 'admin' ? 'editor' : 'reader'
+    if (component?.startsWith('settings/')) return user?.role === 'admin' ? 'editor' : 'reader'
 
     return isReaderPage(component ?? '', user) ? 'reader' : 'public'
 }

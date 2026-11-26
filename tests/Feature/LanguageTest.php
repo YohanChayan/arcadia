@@ -6,7 +6,6 @@ use App\Enums\GuideStatus;
 use App\Enums\Level;
 use App\Models\Category;
 use App\Models\Guide;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,8 +22,7 @@ class LanguageTest extends TestCase
 
     private function owner(): User
     {
-        return User::factory()->withRole(Role::ALIAS_ADMIN)->create([
-            'approved_at' => now(),
+        return User::factory()->admin()->create([
             'email_verified_at' => now(),
         ]);
     }

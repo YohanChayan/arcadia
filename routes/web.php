@@ -57,7 +57,7 @@ Route::get('/guide/{token}', GuidePageController::class)
 // An account the guide is not shared with asks to enroll in it. No device: asking is not reading.
 Route::post('/guide/{token}/access', AccessRequestController::class)
     ->where('token', '[a-z0-9]{24}')
-    ->middleware(['auth', 'verified', 'has-role', 'throttle:10,10'])
+    ->middleware(['auth', 'verified', 'throttle:10,10'])
     ->name('guide.access');
 
 // What Arcadia keeps, and what YouTube does on play.
