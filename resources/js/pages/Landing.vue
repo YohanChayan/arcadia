@@ -19,7 +19,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
     ArrowRight, ArrowUpRight, Calculator, ChartNoAxesColumnIncreasing, Check, Coins, Compass, Dumbbell, FileSpreadsheet, Globe,
-    Languages, Megaphone, MessagesSquare, Milestone, Palette, PlaySquare, Plus, Send, Smartphone, Sparkles,
+    Megaphone, MessagesSquare, Milestone, Palette, PlaySquare, Plus, Send, Smartphone, Sparkles,
     Store,
 } from '@lucide/vue'
 import { trans } from 'laravel-vue-i18n'
@@ -31,6 +31,7 @@ import HeroPhoto from '@/components/HeroPhoto.vue'
 import Price from '@/components/landing/Price.vue'
 import RequestDialog from '@/components/landing/RequestDialog.vue'
 import SampleGuide from '@/components/landing/SampleGuide.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 
 const props = defineProps({
     pageTitle: String,
@@ -40,7 +41,6 @@ const props = defineProps({
     siteName: String,
     siteDomain: String,
     noIndex: Boolean,
-    alternates: { type: Object, default: () => ({}) },
     // Where the popup posts a request for a guide.
     inquiryUrl: { type: String, required: true },
     // The guides anyone may ask for, listed — where "explore" goes.
@@ -69,7 +69,6 @@ const seo = computed(() => ({
     noIndex: props.noIndex,
 }))
 
-const alternate = computed(() => Object.values(props.alternates)[0] ?? null)
 
 const base = 'landing'
 
@@ -180,8 +179,9 @@ const ideas = computed(() => topics.map(topic => trans(`${base}.topics.items.${t
         <header class="relative isolate overflow-hidden">
             <!-- Faded out by a mask, not painted over with a ground colour: `body` paints the ground
                  as a gradient, so no single colour matches it and a fade to one left a visible line. -->
-            <div aria-hidden="true" class="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_60%,transparent)]">
-                <HeroPhoto />
+            <div aria-hidden="true" class="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_45%,transparent_98%)]">
+                <HeroPhoto class="hero-photo-muted" />
+                <div class="hero-veil absolute inset-0"></div>
                 <div class="hero-scrim absolute inset-0"></div>
             </div>
 
@@ -215,10 +215,7 @@ const ideas = computed(() => topics.map(topic => trans(`${base}.topics.items.${t
                     <span class="hidden h-4 w-px bg-rule lg:block" aria-hidden="true"></span>
                     <a href="#how" class="hidden rounded-control px-3 py-2 text-ink-2 no-underline transition-colors hover:text-ink md:block">{{ $t(`${base}.nav.how`) }}</a>
                     <a :href="loginUrl" class="rounded-control px-3 py-2 text-ink-2 no-underline transition-colors hover:text-ink">{{ $t(`${base}.nav.sign_in`) }}</a>
-                    <a v-if="alternate" :href="alternate" class="chip no-underline transition-colors hover:text-ink" :aria-label="$t(`${base}.switch`)">
-                        <Languages :size="14" aria-hidden="true" />
-                        <span class="hidden sm:inline">{{ $t(`${base}.switch`) }}</span>
-                    </a>
+                    <LanguageSwitch />
                     <Button type="button" variant="brand" class="ml-1 hidden sm:inline-flex" @click="ask()">
                         {{ $t(`${base}.nav.start`) }}
                     </Button>

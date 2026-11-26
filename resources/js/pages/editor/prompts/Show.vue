@@ -25,7 +25,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     template: { type: Object, required: true },
@@ -42,8 +41,6 @@ const props = defineProps({
     choices: { type: Object, required: true },
 })
 
-const editorRoute = useEditorRoute()
-
 const kindLabel = value => props.kinds.find(kind => kind.value === value)?.label ?? value
 const typeLabel = value => props.types.find(type => type.value === value)?.label ?? value
 
@@ -57,7 +54,7 @@ const declare = name => {
 }
 
 const moveVariable = (variable, direction) => router.post(
-    editorRoute('prompts.variables.move', { template: props.template.id, variable: variable.id, direction }),
+    route('editor.prompts.variables.move', { template: props.template.id, variable: variable.id, direction }),
     {},
     { preserveScroll: true },
 )
@@ -66,7 +63,7 @@ const pendingVariable = ref(null)
 const deletingVariable = ref(false)
 const deleteVariable = () => {
     deletingVariable.value = true
-    router.delete(editorRoute('prompts.variables.destroy', { template: props.template.id, variable: pendingVariable.value.id }), {
+    router.delete(route('editor.prompts.variables.destroy', { template: props.template.id, variable: pendingVariable.value.id }), {
         preserveScroll: true,
         onFinish: () => {
             deletingVariable.value = false
@@ -83,12 +80,12 @@ const hasFrozen = computed(() => props.versions.some(version => version.frozen_a
 // The one section open for editing — an id, `new`, or none.
 const editing = ref(null)
 
-const versionUrl = number => editorRoute('prompts.show', { template: props.template.id, version: number })
+const versionUrl = number => route('editor.prompts.show', { template: props.template.id, version: number })
 
-const newVersion = () => router.post(editorRoute('prompts.versions.store', props.template.id))
+const newVersion = () => router.post(route('editor.prompts.versions.store', props.template.id))
 
 const move = (section, direction) => router.post(
-    editorRoute('prompts.sections.move', { template: props.template.id, section: section.id, direction }),
+    route('editor.prompts.sections.move', { template: props.template.id, section: section.id, direction }),
     {},
     { preserveScroll: true },
 )
@@ -97,7 +94,7 @@ const pendingSection = ref(null)
 const deletingSection = ref(false)
 const deleteSection = () => {
     deletingSection.value = true
-    router.delete(editorRoute('prompts.sections.destroy', { template: props.template.id, section: pendingSection.value.id }), {
+    router.delete(route('editor.prompts.sections.destroy', { template: props.template.id, section: pendingSection.value.id }), {
         preserveScroll: true,
         onFinish: () => {
             deletingSection.value = false
@@ -108,7 +105,7 @@ const deleteSection = () => {
 
 const renaming = ref(false)
 const details = useForm({ name: props.template.name, description: props.template.description ?? '' })
-const saveDetails = () => details.put(editorRoute('prompts.update', props.template.id), {
+const saveDetails = () => details.put(route('editor.prompts.update', props.template.id), {
     preserveScroll: true,
     onSuccess: () => {
         renaming.value = false
@@ -122,7 +119,7 @@ const openDescribing = () => {
     description.reset()
     describing.value = true
 }
-const saveDescription = () => description.put(editorRoute('prompts.versions.update', { template: props.template.id, version: props.version.id }), {
+const saveDescription = () => description.put(route('editor.prompts.versions.update', { template: props.template.id, version: props.version.id }), {
     preserveScroll: true,
     onSuccess: () => (describing.value = false),
 })
@@ -131,7 +128,7 @@ const confirmingDelete = ref(false)
 const deletingTemplate = ref(false)
 const deleteTemplate = () => {
     deletingTemplate.value = true
-    router.delete(editorRoute('prompts.destroy', props.template.id), {
+    router.delete(route('editor.prompts.destroy', props.template.id), {
         onFinish: () => {
             deletingTemplate.value = false
             confirmingDelete.value = false

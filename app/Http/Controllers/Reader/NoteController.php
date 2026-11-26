@@ -65,7 +65,6 @@ class NoteController
     private function readable(Request $request, Reader $reader): Version
     {
         abort_unless($reader->user_id === $request->user()->id, 404);
-        abort_unless($reader->guide->locale === app()->getLocale(), 404);
         abort_unless($reader->guide->status === GuideStatus::PUBLISHED, 404);
 
         return $reader->guide->releasedVersion() ?? abort(404);

@@ -59,7 +59,7 @@ class GuideFlipCardsTest extends TestCase
 
     private function answer(string $key, bool $known, ?Reader $reader = null)
     {
-        return $this->actingAs($this->ana)->putJson('/es/mis-guias/'.($reader ?? $this->reader)->id.'/cards', ['key' => $key, 'known' => $known]);
+        return $this->actingAs($this->ana)->putJson('/my-guides/'.($reader ?? $this->reader)->id.'/cards', ['key' => $key, 'known' => $known]);
     }
 
     public function test_a_readers_answer_is_kept_by_the_cards_key_and_comes_back_with_the_page(): void
@@ -71,10 +71,10 @@ class GuideFlipCardsTest extends TestCase
 
         $this->assertSame(2, ActivityState::count());
 
-        $this->actingAs($this->ana)->get("/guia/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
+        $this->actingAs($this->ana)->get("/guide/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
             ->where('cards.states.carda.state', 'known')
             ->where('cards.states.cardb.state', 'known')
-            ->where('cards.saveUrl', url("/es/mis-guias/{$this->reader->id}/cards"))
+            ->where('cards.saveUrl', url("/my-guides/{$this->reader->id}/cards"))
             ->where('sections.0.activity.cards.0', ['key' => 'carda', 'front' => '¿Con qué empieza una fórmula?', 'back' => 'Con =']));
     }
 
@@ -89,7 +89,7 @@ class GuideFlipCardsTest extends TestCase
 
         // The owner reading as-is plays it for the visit: nothing to save to.
         $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]))
-            ->get("/guia/{$this->guide->link_token}")->assertInertia(fn ($page) => $page->where('cards', null));
+            ->get("/guide/{$this->guide->link_token}")->assertInertia(fn ($page) => $page->where('cards', null));
     }
 
     public function test_the_prompt_is_filled_with_the_list_and_answers_in_the_imports_shape(): void
@@ -98,7 +98,7 @@ class GuideFlipCardsTest extends TestCase
         $this->seed([QuickCheckPromptTemplateSeeder::class, FlipCardsPromptTemplateSeeder::class]);
         $template = PromptTemplate::query()->where('name', PromptTemplate::FLIP_CARDS)->sole();
 
-        $prompt = $this->postJson("/es/editor/prompts/{$template->id}/fill", [
+        $prompt = $this->postJson("/editor/prompts/{$template->id}/fill", [
             'version_id' => $template->latestVersion()->id,
             'values' => ['title' => 'Excel', 'level' => 'basic', 'language' => 'es', 'cards' => '12'],
             'guide_id' => $this->guide->id,
@@ -117,7 +117,7 @@ class GuideFlipCardsTest extends TestCase
         $this->assertSame([], app(ActivityImport::class)->problems($example, $draft));
 
         // The content screen offers it beside the quick checks'.
-        $this->get("/es/editor/guides/{$this->guide->id}/content")->assertInertia(fn ($page) => $page
+        $this->get("/editor/guides/{$this->guide->id}/content")->assertInertia(fn ($page) => $page
             ->where('activityPrompts.1.family', 'flip_cards'));
     }
 }

@@ -20,7 +20,7 @@ const sections = ['account', 'progress', 'devices', 'cookies', 'youtube', 'links
     <SeoHead :page-title="props.pageTitle" :no-index="props.noIndex" />
 
     <article class="relative mx-auto max-w-2xl px-4 pb-20 pt-10 sm:px-6 sm:pt-16">
-        <Link :href="`/${$page.props.locale}`" class="inline-flex items-center gap-1.5 text-sm text-ink-3 no-underline hover:text-accent">
+        <Link :href="route('home')" class="inline-flex items-center gap-1.5 text-sm text-ink-3 no-underline hover:text-accent">
             <ArrowLeft :size="14" aria-hidden="true" />
             {{ $t('privacy.back') }}
         </Link>

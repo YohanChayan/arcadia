@@ -29,7 +29,7 @@ return [
     'forgot' => '¿Olvidaste tu contraseña?',
     'no_account' => '¿No tienes cuenta?',
     'create_account' => 'Crear una cuenta',
-    // The other account screens on Arcadia (`Site::authPage()`), since 2026-10-15.
+    // The other account screens on Arcadia (`FortifyServiceProvider`), since 2026-10-15.
     'screens' => [
         'register' => [
             'title' => 'Crear una cuenta',

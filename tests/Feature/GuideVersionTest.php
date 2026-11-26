@@ -47,7 +47,7 @@ class GuideVersionTest extends TestCase
 
     private function url(string $path): string
     {
-        return "/es/editor/guides/{$this->guide->id}{$path}";
+        return "/editor/guides/{$this->guide->id}{$path}";
     }
 
     public function test_the_first_release_publishes_a_draft_guide_and_a_later_one_leaves_its_status_alone(): void
@@ -79,7 +79,7 @@ class GuideVersionTest extends TestCase
         $this->post($this->url('/versions/release'));
 
         $this->post($this->url('/versions'))
-            ->assertRedirect(route('es.editor.content.show', ['guide' => $this->guide->id]));
+            ->assertRedirect(route('editor.content.show', ['guide' => $this->guide->id]));
 
         $this->get($this->url('/content'))->assertInertia(fn ($page) => $page
             ->where('version.number', 2)
@@ -97,7 +97,7 @@ class GuideVersionTest extends TestCase
         $draft->changes()->create(['kind' => 'other', 'title' => 'Por error']);
 
         $this->delete($this->url('/versions/draft'))
-            ->assertRedirect(route('es.editor.content.show', ['guide' => $this->guide->id]))
+            ->assertRedirect(route('editor.content.show', ['guide' => $this->guide->id]))
             ->assertSessionHas('success', __('editor.versions.flash.discarded', ['number' => 2]));
 
         $this->assertModelMissing($draft);
@@ -172,7 +172,7 @@ class GuideVersionTest extends TestCase
     {
         $other = Guide::create(['locale' => 'es', 'title' => 'Otra', 'level' => Level::BASIC]);
 
-        $this->put("/es/editor/guides/{$other->id}/items/{$this->item->key}/fix", ['title' => 'x'])->assertNotFound();
+        $this->put("/editor/guides/{$other->id}/items/{$this->item->key}/fix", ['title' => 'x'])->assertNotFound();
         $this->put($this->url('/items/nosuchkey/fix'), ['title' => 'x'])->assertNotFound();
 
         $this->assertSame('Intro', $this->item->fresh()->title);
@@ -206,8 +206,5 @@ class GuideVersionTest extends TestCase
 
         $this->get($this->url('/compare?from=1&to=3'))->assertInertia(fn ($page) => $page->where('from', 1)->where('to', 3));
         $this->get($this->url('/compare?from=1&to=9'))->assertNotFound();
-
-        $english = Guide::create(['locale' => 'en', 'title' => 'Excel', 'level' => Level::BASIC]);
-        $this->get("/es/editor/guides/{$english->id}/compare")->assertNotFound();
     }
 }

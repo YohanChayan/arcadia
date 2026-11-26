@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ class EditorDashboardTest extends TestCase
         Queue::fake();
         // Absolute guide URLs take their scheme and port from `APP_URL`; pin production's.
         config(['app.url' => 'https://arcadia.yhndevside.com']);
+        URL::forceScheme('https');
 
         $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create([
             'approved_at' => now(), 'email_verified_at' => now(),
@@ -38,11 +40,11 @@ class EditorDashboardTest extends TestCase
         Guide::create(['locale' => 'es', 'title' => 'Canva', 'level' => Level::BASIC])->forceFill(['inquiry_id' => $answered->id])->save();
         Guide::create(['locale' => 'en', 'title' => 'English', 'level' => Level::BASIC]);
 
-        $this->get('/es/editor')
+        $this->get('/editor')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('editor/Home')
-                ->where('siteUrl', 'https://arcadia.yhndevside.com/es')
+                ->where('siteUrl', 'https://arcadia.yhndevside.com')
                 ->where('stats.inquiries', ['pending' => 1, 'total' => 2])
                 ->where('stats.guides', ['published' => 1, 'drafts' => 1, 'total' => 2])
                 ->where('stats.price', '$3')

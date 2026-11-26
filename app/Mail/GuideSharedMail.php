@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Models\Reader;
-use App\Services\Site\Site;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -22,16 +21,15 @@ class GuideSharedMail extends Mailable
 
     public function build(): static
     {
-        $site = app(Site::class);
         $guide = $this->reader->guide;
-        $brand = $site->mailBrand();
-        $url = $site->guideUrl($guide->link_token, $guide->locale);
+        $brand = MailBrand::arcadia();
+        $url = route('guide', $guide->link_token);
 
         $t = fn (string $key) => __("mail.guide_shared.{$key}", [
             'site' => $brand->name,
             'title' => $guide->title,
             'email' => $this->reader->email,
-            'contact' => $site->contactEmail() ?? '',
+            'contact' => config('site.contact_email'),
             'name' => $this->reader->displayName() ?? '',
         ], $guide->locale);
 

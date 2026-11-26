@@ -15,7 +15,6 @@ import DiffNode from '@/components/editor/content/DiffNode.vue'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -27,10 +26,9 @@ const props = defineProps({
     labels: { type: Object, required: true },
 })
 
-const editorRoute = useEditorRoute()
 const showUnchanged = ref(false)
 
-const compare = (from, to) => router.get(editorRoute('compare', { guide: props.guide.id }), { from, to })
+const compare = (from, to) => router.get(route('editor.compare', { guide: props.guide.id }), { from, to })
 
 const LEVELS = ['sections', 'stages', 'cards', 'items']
 const nothingChanged = computed(() => LEVELS.every(level => Object.values(props.diff.summary[level]).every(n => n === 0)))

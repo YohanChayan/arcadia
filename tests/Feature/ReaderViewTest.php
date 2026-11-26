@@ -60,7 +60,7 @@ class ReaderViewTest extends TestCase
 
     private function url(?Reader $reader = null, ?Guide $guide = null): string
     {
-        return '/es/editor/guides/'.($guide ?? $this->guide)->id.'/readers/'.($reader ?? $this->reader)->id.'/view';
+        return '/editor/guides/'.($guide ?? $this->guide)->id.'/readers/'.($reader ?? $this->reader)->id.'/view';
     }
 
     public function test_the_owner_sees_the_guide_as_the_reader_does_with_their_ticks_and_nothing_to_change(): void
@@ -105,7 +105,7 @@ class ReaderViewTest extends TestCase
         $this->get($this->url($noAccount))->assertNotFound();
 
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel', 'level' => Level::BASIC]);
-        $this->get('/es/editor/guides/'.$english->id.'/readers/'.$this->reader->id.'/view')->assertNotFound();
+        $this->get('/editor/guides/'.$english->id.'/readers/'.$this->reader->id.'/view')->assertNotFound();
 
         $removed = User::factory()->withRole(Role::ALIAS_READER)->create();
         $gone = $this->guide->readers()->create(['email' => $removed->email, 'user_id' => $removed->id]);
@@ -124,7 +124,7 @@ class ReaderViewTest extends TestCase
 
     public function test_the_privacy_page_says_the_author_sees_the_ticks(): void
     {
-        $this->get('/privacidad')->assertOk();
+        $this->get('/privacy')->assertOk();
 
         $this->assertStringContainsString('Quien prepara la guía ve qué líneas marcaste', __('privacy.sections.progress.body', [], 'es'));
         $this->assertStringContainsString("The guide's author sees which lines you ticked", __('privacy.sections.progress.body', [], 'en'));

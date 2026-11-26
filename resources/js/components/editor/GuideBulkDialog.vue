@@ -23,7 +23,6 @@ import {
     AlertDialogFooter,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // `{ action, all, ids, except, status, search }`, or null while closed.
@@ -31,8 +30,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'done'])
-
-const editorRoute = useEditorRoute()
 
 // Per grouped action, its groups in the order they are read: what changes first, what is left
 // out last; `acts` marks the groups the action changes, so at least one is needed to confirm.
@@ -73,7 +70,7 @@ watch(() => props.request, request => {
     if (!request) return
 
     Object.assign(preview, request)
-    preview.post(editorRoute('guides.bulk.preview'))
+    preview.post(route('editor.guides.bulk.preview'))
         .then(response => { if (props.request === request) answer.value = response })
         // A cancelled request rejects too; only a failure for the open request closes the dialog.
         .catch(() => { if (props.request === request && !answer.value) emit('close') })
@@ -97,7 +94,7 @@ const canConfirm = computed(() => {
 
 const confirm = () => {
     applying.value = true
-    router.post(editorRoute('guides.bulk'), props.request, {
+    router.post(route('editor.guides.bulk'), props.request, {
         preserveScroll: true,
         onSuccess: () => emit('done'),
         onFinish: () => { applying.value = false },

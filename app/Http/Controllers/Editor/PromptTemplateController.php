@@ -37,7 +37,7 @@ class PromptTemplateController
     {
         $template = PromptTemplate::create($request->validated());
 
-        return to_route(app()->getLocale().'.editor.prompts.show', $template);
+        return to_route('editor.prompts.show', $template);
     }
 
     public function show(Request $request, PromptTemplate $template, PromptFormOptions $options, PromptRenderer $renderer): Response
@@ -91,7 +91,7 @@ class PromptTemplateController
 
         $template->delete();
 
-        return to_route(app()->getLocale().'.editor.prompts.index')
+        return to_route('editor.prompts.index')
             ->with('success', __('editor.prompts.flash.deleted'));
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Models\Role;
-use App\Services\Site\Site;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,12 +22,10 @@ class EnsureUserHasRecognisedRole
         Role::ALIAS_READER,
     ];
 
-    public function __construct(private readonly Site $site) {}
-
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        $alias = $user ? $this->site->roleOf($user)?->alias_number : null;
+        $alias = $user ? $user->membershipRole()?->alias_number : null;
 
         if (! in_array($alias, self::RECOGNISED, true)) {
             abort(403);

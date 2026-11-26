@@ -85,7 +85,7 @@ class GuideActivityTest extends TestCase
 
     public function test_a_reader_gets_no_answer_explanation_brief_or_evidence(): void
     {
-        $this->asReader()->get("/guia/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
+        $this->asReader()->get("/guide/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
             ->where('stages.0.cards.0.items.0.activity', ['family' => 'quick_check', 'questions' => [['prompt' => '¿Con qué empieza una fórmula?', 'options' => ['=', '#', '@']]]])
             ->missing('stages.0.cards.0.items.0.brief')
             ->where('stages.0.cards.0.items.1.activity', ['family' => 'practice_extras', 'hint' => 'Empieza con =', 'example' => '=SUMA(A1:A3)', 'rate' => true])
@@ -97,10 +97,10 @@ class GuideActivityTest extends TestCase
     {
         $withAnswers = ['family' => 'quick_check', 'questions' => [['prompt' => '¿Con qué empieza una fórmula?', 'options' => ['=', '#', '@'], 'correct' => 0, 'explanation' => 'Toda fórmula empieza con =.']]];
 
-        $this->asOwner()->get("/guia/{$this->guide->link_token}")
+        $this->asOwner()->get("/guide/{$this->guide->link_token}")
             ->assertInertia(fn ($page) => $page->where('stages.0.cards.0.items.0.activity', $withAnswers));
 
-        $this->get("/es/editor/guides/{$this->guide->id}/preview")
+        $this->get("/editor/guides/{$this->guide->id}/preview")
             ->assertInertia(fn ($page) => $page->where('stages.0.cards.0.items.0.activity', $withAnswers));
     }
 
@@ -114,7 +114,7 @@ class GuideActivityTest extends TestCase
         $practice->forceFill(['activity' => self::QUICK_CHECK])->save();
         $draft->release();
 
-        $this->asReader()->get("/guia/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
+        $this->asReader()->get("/guide/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
             ->where('stages.0.cards.0.items.0.activity', null)
             ->where('stages.0.cards.0.items.1.activity', null));
     }

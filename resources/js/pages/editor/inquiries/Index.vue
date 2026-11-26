@@ -22,7 +22,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     inquiries: { type: Object, required: true },
@@ -32,8 +31,6 @@ const props = defineProps({
     filters: { type: Object, required: true },
     stageCounts: { type: Object, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const columns = computed(() => [
     { key: 'topic', label: trans('editor.inquiries.columns.topic') },
@@ -53,7 +50,7 @@ const deleting = ref(false)
 
 const confirmDelete = () => {
     deleting.value = true
-    router.delete(editorRoute('inquiries.destroy', pendingDelete.value.id), {
+    router.delete(route('editor.inquiries.destroy', pendingDelete.value.id), {
         preserveScroll: true,
         onFinish: () => {
             deleting.value = false
@@ -66,7 +63,7 @@ const confirmDelete = () => {
 const startingGuide = ref(null)
 const startGuide = row => {
     startingGuide.value = row.id
-    router.post(editorRoute('inquiries.guide', row.id), {}, { onFinish: () => { startingGuide.value = null } })
+    router.post(route('editor.inquiries.guide', row.id), {}, { onFinish: () => { startingGuide.value = null } })
 }
 
 const creating = ref(false)
@@ -83,7 +80,7 @@ const query = (overrides = {}) => {
 }
 
 // A new filter starts at its first page.
-const filterBy = overrides => router.get(editorRoute('inquiries.index'), query({ ...overrides, page: undefined }), { preserveScroll: true })
+const filterBy = overrides => router.get(route('editor.inquiries.index'), query({ ...overrides, page: undefined }), { preserveScroll: true })
 
 // reka's Select cannot hold null, so "any contact" travels as `all`.
 const kind = computed({
@@ -97,17 +94,17 @@ const searchTerm = ref(props.filters.search ?? '')
 const search = term => {
     if (term === (props.filters.search ?? '')) return
 
-    router.get(editorRoute('inquiries.index'), query({ search: term, page: undefined }), { preserveState: true, preserveScroll: true })
+    router.get(route('editor.inquiries.index'), query({ search: term, page: undefined }), { preserveState: true, preserveScroll: true })
 }
 
 const filtered = computed(() => Boolean(props.filters.stage || props.filters.kind || props.filters.search))
 
 const clearFilters = () => {
     searchTerm.value = ''
-    router.get(editorRoute('inquiries.index'), {}, { preserveScroll: true })
+    router.get(route('editor.inquiries.index'), {}, { preserveScroll: true })
 }
 
-const goToPage = page => router.get(editorRoute('inquiries.index'), query({ page }), { preserveState: true, preserveScroll: true })
+const goToPage = page => router.get(route('editor.inquiries.index'), query({ page }), { preserveState: true, preserveScroll: true })
 </script>
 
 <template>
@@ -170,7 +167,7 @@ const goToPage = page => router.get(editorRoute('inquiries.index'), query({ page
                         {{ row.account_email }}
                     </p>
                     <p v-if="row.guide" class="mt-1 mb-0">
-                        <Link :href="editorRoute('content.show', { guide: row.guide.id })" class="inline-flex items-center gap-1 text-xs text-success no-underline hover:underline">
+                        <Link :href="route('editor.content.show', { guide: row.guide.id })" class="inline-flex items-center gap-1 text-xs text-success no-underline hover:underline">
                             <BookOpen :size="12" aria-hidden="true" />
                             {{ $t('editor.prompts.provenance.guide_badge', { title: row.guide.title }) }}
                         </Link>
@@ -194,7 +191,7 @@ const goToPage = page => router.get(editorRoute('inquiries.index'), query({ page
                 <td class="px-4 py-3 align-top whitespace-nowrap">
                     <div class="flex items-center justify-end gap-1">
                         <!-- The next step, and only that one. -->
-                        <Link v-if="row.guide" :href="editorRoute('content.show', { guide: row.guide.id })"
+                        <Link v-if="row.guide" :href="route('editor.content.show', { guide: row.guide.id })"
                               :class="buttonVariants({ variant: 'outline', size: 'sm' })" class="no-underline">
                             <BookOpen :size="14" aria-hidden="true" />
                             {{ $t('editor.inquiries.open_guide') }}

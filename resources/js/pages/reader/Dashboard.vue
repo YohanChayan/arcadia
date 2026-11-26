@@ -17,7 +17,6 @@
  * A reader removed from every guide lands here too, on the empty state — their account is kept.
  */
 import { computed, ref } from 'vue'
-import { usePage } from '@inertiajs/vue3'
 import { BookOpen, ChevronRight, Dumbbell, Flag, Flame, Link2, Palette, PlayCircle } from '@lucide/vue'
 import SeoHead from '@/components/common/SeoHead.vue'
 import ReaderColoursSheet from '@/components/ReaderColoursSheet.vue'
@@ -56,8 +55,7 @@ const tokensFor = guide => guide.reader === pickingId.value
     ? appearanceTokens(props.appearanceOptions, palette.value, accent.value)
     : appearanceTokens(props.appearanceOptions, guide.palette, guide.accent)
 
-const page = usePage()
-const saveUrl = guide => route(`${page.props.locale}.reader.appearance`, { reader: guide.reader })
+const saveUrl = guide => route('reader.appearance', { reader: guide.reader })
 
 const percent = ({ done, total }) => (total ? Math.round((done / total) * 100) : 0)
 

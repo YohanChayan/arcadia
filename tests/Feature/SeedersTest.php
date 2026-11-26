@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Guide;
 use App\Models\User;
-use App\Services\Site\Site;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\UserSeeder;
@@ -31,15 +30,15 @@ class SeedersTest extends TestCase
         $this->seedAll();
         $owner = User::firstWhere('email', 'yhndevside@gmail.com');
 
-        $this->assertTrue(app(Site::class)->admits($owner));
+        $this->assertTrue($owner->isAdmitted());
 
-        $this->actingAs($owner)->get('/es/editor/guides')
+        $this->actingAs($owner)->get('/editor/guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('guides.total', 3));
 
         $guide = Guide::where('locale', 'es')->where('title', 'Excel para tu primer trabajo')->sole();
-        $this->get("/es/editor/guides/{$guide->id}/content")->assertOk();
-        $this->put("/es/editor/guides/{$guide->id}", [
+        $this->get("/editor/guides/{$guide->id}/content")->assertOk();
+        $this->put("/editor/guides/{$guide->id}", [
             'title' => 'Excel para tu primera entrevista',
             'level' => $guide->level->value,
             'status' => $guide->status->value,
@@ -54,12 +53,12 @@ class SeedersTest extends TestCase
         $guide = Guide::where('title', 'Inglés para conversar en el trabajo')->sole();
 
         $this->post('/login', ['email' => 'ana@example.com', 'password' => 'password'])
-            ->assertRedirect('/es/mis-guias');
+            ->assertRedirect('/my-guides');
 
-        $this->get('/es/mis-guias')
+        $this->get('/my-guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('guides', 1));
-        $this->get('/guia/'.$guide->link_token)
+        $this->get('/guide/'.$guide->link_token)
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Guide'));
     }

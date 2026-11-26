@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Site\Site;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,13 +15,13 @@ use Inertia\Response;
  */
 class PrivacyController
 {
-    public function __invoke(Site $site): Response
+    public function __invoke(): Response
     {
         return Inertia::render('Privacy', [
             'pageTitle' => __('privacy.title'),
             'noIndex' => true,
-            'canonicalUrl' => $site->url($site->privacyPath()),
-            'email' => $site->contactEmail(),
+            'canonicalUrl' => route('privacy'),
+            'email' => config('site.contact_email'),
         ]);
     }
 }

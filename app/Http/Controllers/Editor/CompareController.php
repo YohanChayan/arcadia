@@ -22,8 +22,6 @@ class CompareController
 {
     public function __invoke(Request $request, Guide $guide, VersionDiff $diff): Response
     {
-        abort_unless($guide->locale === app()->getLocale(), 404);
-
         $latest = $guide->latestVersion();
         $toNumber = $request->integer('to', $latest->number);
         $fromNumber = $request->integer('from', max(1, $toNumber - 1));

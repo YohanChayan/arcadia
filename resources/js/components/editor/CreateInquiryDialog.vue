@@ -10,11 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const open = defineModel('open', { type: Boolean, default: false })
 
-const editorRoute = useEditorRoute()
 const page = usePage()
 
 const form = useForm({ topic: '', contact: '', name: '' })
@@ -27,7 +25,7 @@ watch(open, isOpen => {
     }
 })
 
-const submit = () => form.post(editorRoute('inquiries.store'), {
+const submit = () => form.post(route('editor.inquiries.store'), {
     preserveScroll: true,
     onSuccess: () => { open.value = false },
 })

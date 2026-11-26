@@ -70,12 +70,12 @@ class GuideActivityImportTest extends TestCase
 
     private function preview(array $answer)
     {
-        return $this->postJson("/es/editor/guides/{$this->guide->id}/activities/import/preview", ['file' => $this->file($answer)]);
+        return $this->postJson("/editor/guides/{$this->guide->id}/activities/import/preview", ['file' => $this->file($answer)]);
     }
 
     private function import(array $answer)
     {
-        return $this->post("/es/editor/guides/{$this->guide->id}/activities/import", ['file' => $this->file($answer)]);
+        return $this->post("/editor/guides/{$this->guide->id}/activities/import", ['file' => $this->file($answer)]);
     }
 
     public function test_the_preview_says_what_will_be_attached_and_writes_nothing(): void
@@ -166,14 +166,14 @@ class GuideActivityImportTest extends TestCase
 
         $this->preview($this->quickCheck())->assertStatus(409);
         $this->import($this->quickCheck())->assertStatus(409);
-        $this->put("/es/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}", ['activity' => []])->assertStatus(409);
-        $this->delete("/es/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}")->assertStatus(409);
+        $this->put("/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}", ['activity' => []])->assertStatus(409);
+        $this->delete("/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}")->assertStatus(409);
     }
 
     public function test_the_owner_rewords_an_activity_and_nothing_else_of_it(): void
     {
         $this->import($this->quickCheck())->assertSessionHasNoErrors();
-        $url = "/es/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}";
+        $url = "/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}";
 
         $this->put($url, ['activity' => [
             'questions' => [['prompt' => '¿Con qué símbolo empieza una fórmula?', 'options' => ['#', 'Un ='], 'correct' => 0, 'explanation' => 'Siempre con =.', 'evidence' => 'otra']],
@@ -199,7 +199,7 @@ class GuideActivityImportTest extends TestCase
     {
         $this->import($this->quickCheck())->assertSessionHasNoErrors();
 
-        $this->delete("/es/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}")->assertRedirect();
+        $this->delete("/editor/guides/{$this->guide->id}/activities/items/{$this->video->id}")->assertRedirect();
 
         $this->assertNull($this->video->fresh()->activity);
         $this->assertSame('Suma', $this->video->fresh()->title);

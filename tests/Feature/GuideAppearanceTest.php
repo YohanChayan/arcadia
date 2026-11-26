@@ -41,7 +41,7 @@ class GuideAppearanceTest extends TestCase
 
     private function url(string $path = ''): string
     {
-        return '/es/editor/guides/'.$this->guide->id.$path;
+        return '/editor/guides/'.$this->guide->id.$path;
     }
 
     // ── The catalogue cannot make a guide unreadable ────────────────────────────────────────
@@ -191,7 +191,7 @@ class GuideAppearanceTest extends TestCase
         $this->guide->update(['status' => GuideStatus::PUBLISHED, 'default_palette' => Palette::GRAPHITE, 'default_accent' => Accent::VIOLET]);
         $this->guide->latestVersion()->release();
 
-        $this->get('/guia/'.$this->guide->link_token)
+        $this->get('/guide/'.$this->guide->link_token)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('appearance.--guide-surface', Palette::GRAPHITE->colours()['surface'])

@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Actions\Readers\LinkReaderAssignments;
 use App\Models\User;
-use App\Services\Site\Site;
 use App\Services\Site\SiteHealth;
 use App\Translation\DirectoryFileLoader;
 use Carbon\CarbonImmutable;
@@ -26,7 +25,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(Site::class, fn () => new Site(config('site')));
 
         // `lang/{locale}/editor/guides.php` answers `editor.guides.*`, as it does for `$t()`.
         $this->app->extend('translation.loader', fn (FileLoader $loader) => DirectoryFileLoader::from($loader));

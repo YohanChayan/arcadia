@@ -22,7 +22,6 @@ class ProgressController
     public function __invoke(Request $request, Reader $reader): Response
     {
         abort_unless($reader->user_id === $request->user()->id, 404);
-        abort_unless($reader->guide->locale === app()->getLocale(), 404);
         abort_unless($reader->guide->status === GuideStatus::PUBLISHED, 404);
 
         $version = $reader->guide->releasedVersion() ?? abort(404);

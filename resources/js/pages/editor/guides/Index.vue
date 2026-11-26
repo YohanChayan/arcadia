@@ -34,7 +34,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import GuideLinkDialog from '@/components/editor/GuideLinkDialog.vue'
 import GuideRow from '@/components/editor/GuideRow.vue'
 import GuideBulkDialog from '@/components/editor/GuideBulkDialog.vue'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 import { trans } from 'laravel-vue-i18n'
 
 const props = defineProps({
@@ -46,9 +45,15 @@ const props = defineProps({
     // The words searched for, or null for no search.
     search: { type: String, default: null },
     statusCounts: { type: Object, required: true },
+    // Every language's total, { es: 12, en: 8 }; the list itself shows the UI language's.
+    localeTotals: { type: Object, required: true },
 })
 
-const editorRoute = useEditorRoute()
+// Each language's tone, as the sidebar's switch had it: Spanish warm, English blue.
+const LOCALE_TONES = {
+    es: 'border-signal/40 bg-signal/15 text-signal',
+    en: 'border-accent/40 bg-accent/15 text-accent',
+}
 
 const levelFor = value => props.levels.find(l => l.value === value)?.label ?? value
 const statusFor = value => props.statuses.find(s => s.value === value) ?? { label: value, tone: 'neutral' }
@@ -62,7 +67,7 @@ const deleting = ref(false)
 
 const confirmDelete = () => {
     deleting.value = true
-    router.delete(editorRoute('guides.destroy', pendingDelete.value.id), {
+    router.delete(route('editor.guides.destroy', pendingDelete.value.id), {
         preserveScroll: true,
         onSuccess: () => picked.value.delete(pendingDelete.value.id),
         onFinish: () => {
@@ -158,7 +163,7 @@ const query = (overrides = {}) => {
 // A new filter starts at its first page, with nothing selected.
 const filterBy = status => {
     clearSelection()
-    router.get(editorRoute('guides.index'), query({ status, page: undefined }), { preserveScroll: true })
+    router.get(route('editor.guides.index'), query({ status, page: undefined }), { preserveScroll: true })
 }
 
 // When the owner asks — Enter or the button — from the first page; the state is kept so the box keeps its focus.
@@ -168,11 +173,11 @@ const search = term => {
     if (term === (props.search ?? '')) return
 
     clearSelection()
-    router.get(editorRoute('guides.index'), query({ search: term, page: undefined }), { preserveState: true, preserveScroll: true })
+    router.get(route('editor.guides.index'), query({ search: term, page: undefined }), { preserveState: true, preserveScroll: true })
 }
 
 // The selection is kept from page to page.
-const goToPage = page => router.get(editorRoute('guides.index'), query({ page }), { preserveState: true, preserveScroll: true })
+const goToPage = page => router.get(route('editor.guides.index'), query({ page }), { preserveState: true, preserveScroll: true })
 </script>
 
 <template>
@@ -183,12 +188,22 @@ const goToPage = page => router.get(editorRoute('guides.index'), query({ page })
 
         <PageHeader :title="$t('editor.guides.title')" :description="$t('editor.guides.description')" :count="guides.total">
             <template #actions>
-                <Link :href="editorRoute('guides.create')" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
+                <Link :href="route('editor.guides.create')" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
                     <Plus :size="16" aria-hidden="true" />
                     {{ $t('editor.guides.new') }}
                 </Link>
             </template>
         </PageHeader>
+
+        <ul :aria-label="$t('editor.common.language.label')" class="mb-4 flex list-none flex-wrap gap-1 p-0">
+            <li v-for="locale in ['es', 'en']" :key="locale" :lang="locale"
+                class="flex items-center gap-2 rounded-control border px-2.5 py-1 text-sm"
+                :class="locale === $page.props.locale ? LOCALE_TONES[locale] : 'border-rule text-ink-3'">
+                <span class="font-mono text-xs font-bold">{{ locale.toUpperCase() }}</span>
+                <span>{{ $t(`editor.common.language.names.${locale}`) }}</span>
+                <span class="font-semibold tabular-nums">{{ localeTotals[locale] ?? 0 }}</span>
+            </li>
+        </ul>
 
         <SearchField v-model="searchTerm" class="mb-3 max-w-md"
                      :label="$t('editor.guides.search.label')" :button-label="$t('editor.guides.search.submit')"

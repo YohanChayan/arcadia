@@ -5,7 +5,6 @@ namespace App\Actions\Auth;
 use App\Actions\Readers\LinkReaderAssignments;
 use App\Models\AuthProvider;
 use App\Models\User;
-use App\Services\Site\Site;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
@@ -32,7 +31,7 @@ class AdmitGoogleAccount
         private readonly LinkReaderAssignments $assignments,
     ) {}
 
-    public function handle(SocialiteUser $google, Site $site): ?User
+    public function handle(SocialiteUser $google): ?User
     {
         $email = mb_strtolower(trim((string) $google->getEmail()));
 
@@ -43,11 +42,11 @@ class AdmitGoogleAccount
 
         $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if ($existing && $site->roleOf($existing) !== null && ! $site->admits($existing)) {
+        if ($existing && $existing->membershipRole() !== null && ! $existing->isAdmitted()) {
             return null;
         }
 
-        return DB::transaction(function () use ($google, $site, $existing) {
+        return DB::transaction(function () use ($google, $existing) {
             if ($existing && ! $existing->hasVerifiedEmail()) {
                 $existing->forceFill(['password' => Str::random(40), 'remember_token' => null])->save();
                 DB::table('sessions')->where('user_id', $existing->id)->delete();
@@ -55,7 +54,7 @@ class AdmitGoogleAccount
 
             $user = $this->users->handle($google, AuthProvider::where('alias', 'google')->firstOrFail());
 
-            $site->registered($user);
+            $user->joinAsReader();
             $this->assignments->handle($user->refresh());
 
             return $user;

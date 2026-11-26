@@ -283,7 +283,6 @@ return [
             'contact' => 'Déjanos un WhatsApp o un correo para poder responderte.',
         ],
     ],
-    'switch' => 'English',
     'by' => 'Un proyecto de',
     'privacy' => 'Privacidad',
 ];

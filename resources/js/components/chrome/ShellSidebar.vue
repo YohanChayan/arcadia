@@ -3,10 +3,13 @@
  * The signed-in sidebar — brand, navigation, profile menu — shared by every dashboard layout.
  *
  * Each layout passes its own `nav`; an empty `nav` renders no navigation at all.
+ *
+ * The profile menu holds the language (`language`, kept in the session): the words on screen and,
+ * in the editor, the guides, requests and settings listed.
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
-import { PanelLeftClose, PanelLeft, MoreVertical, LogOut, UserPen } from '@lucide/vue'
+import { PanelLeftClose, PanelLeft, MoreVertical, LogOut, UserPen, Languages } from '@lucide/vue'
 import BrandMark from '@/components/BrandMark.vue'
 import { Button } from '@/components/ui/button'
 
@@ -37,6 +40,8 @@ const user = computed(() => page.props.user)
 const userName = computed(() => user.value?.name || '')
 const userRole = computed(() => user.value?.role?.name || '')
 const initial = computed(() => userName.value.charAt(0).toUpperCase())
+
+const otherLocale = computed(() => (page.props.locale === 'es' ? 'en' : 'es'))
 
 // The active item is derived from the URL, not tracked by hand. Nothing highlighted at all
 // before this — every link looked identical wherever you were.
@@ -95,6 +100,12 @@ const logout = () => router.post(route('logout'))
                         <Link :href="route('profile.edit')" class="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-2 no-underline transition-colors hover:bg-ink/5 hover:text-ink">
                             <UserPen :size="18" />
                             <span>{{ $t('shell.profile') }}</span>
+                        </Link>
+
+                        <Link :href="route('language')" method="put" :data="{ locale: otherLocale }" as="button" preserve-scroll :lang="otherLocale"
+                              class="flex w-full items-center gap-3 border-t border-rule px-4 py-2.5 text-left text-sm text-ink-2 no-underline transition-colors hover:bg-ink/5 hover:text-ink">
+                            <Languages :size="18" />
+                            <span>{{ $t('common.language_switch') }}</span>
                         </Link>
 
                         <Button type="button" variant="ghost-danger" class="h-auto w-full justify-start gap-3 rounded-none border-t border-rule px-4 py-2.5 font-normal text-ink-2" @click="logout">

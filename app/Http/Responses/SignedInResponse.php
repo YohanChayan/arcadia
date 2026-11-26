@@ -2,7 +2,6 @@
 
 namespace App\Http\Responses;
 
-use App\Services\Site\Site;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\LoginResponse;
@@ -19,8 +18,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SignedInResponse implements LoginResponse, RegisterResponse, TwoFactorLoginResponse
 {
-    public function __construct(private readonly Site $site) {}
-
     /**
      * @param  Request  $request
      */
@@ -30,6 +27,6 @@ class SignedInResponse implements LoginResponse, RegisterResponse, TwoFactorLogi
             return new JsonResponse(['two_factor' => false]);
         }
 
-        return redirect()->intended($this->site->homeAfterSignIn($request->user()));
+        return redirect()->intended($request->user()->homeAfterSignIn());
     }
 }

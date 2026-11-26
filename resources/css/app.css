@@ -289,6 +289,9 @@
      its `max-w-lg` column. */
   --hero-scrim: linear-gradient(90deg, rgb(222 224 235 / 97%) 0%, rgb(222 224 235 / 94%) 42%, rgb(222 224 235 / 0%) 68%);
   --hero-scrim-sm: linear-gradient(180deg, rgb(222 224 235 / 82%) 0%, rgb(222 224 235 / 74%) 70%, rgb(222 224 235 / 58%) 100%);
+  /* An even dark veil over the whole landing photograph, under the scrim: it pushes the
+     picture back so it reads as atmosphere, not as the subject. */
+  --hero-veil: rgb(12 16 32 / 34%);
 }
 
 .dark {
@@ -360,6 +363,7 @@
   /* Dark needs less: the artwork is already night-toned and the wash is heavier. */
   --hero-scrim: linear-gradient(90deg, rgb(15 23 41 / 92%) 0%, rgb(15 23 41 / 74%) 30%, rgb(15 23 41 / 0%) 64%);
   --hero-scrim-sm: linear-gradient(180deg, rgb(15 23 41 / 72%) 0%, rgb(15 23 41 / 62%) 70%, rgb(15 23 41 / 46%) 100%);
+  --hero-veil: rgb(8 12 24 / 55%);
 }
 
 /* Arcadia — teal on navy (2026-10-15, ADR 0019; was royal blue, ADR 0016).
@@ -395,6 +399,7 @@
   /* Over the landing's photograph: opaque navy at the text's side, clear at the subject's. */
   --hero-scrim: linear-gradient(90deg, rgb(6 26 51 / 92%) 0%, rgb(6 26 51 / 72%) 34%, rgb(6 26 51 / 0%) 66%);
   --hero-scrim-sm: linear-gradient(180deg, rgb(6 26 51 / 78%) 0%, rgb(6 26 51 / 66%) 70%, rgb(6 26 51 / 50%) 100%);
+  --hero-veil: rgb(3 14 30 / 55%);
 }
 
 /* Arcadia's editor — slate navy (2026-10-15). `EditorLayout` marks <html>
@@ -614,6 +619,19 @@
 
   .cover-wash {
     background-image: var(--cover-wash);
+  }
+
+  /* Between the landing photograph and its scrim: darkens the whole frame so the photo
+     recedes behind the headline and stickers. A plain colour, never `backdrop-filter` —
+     that escapes the wrapper's fade mask and leaves a hard line where the hero ends. */
+  .hero-veil {
+    background-color: var(--hero-veil);
+  }
+
+  /* The landing photograph with some of its colour drained, applied to the photo itself so
+     the fade mask clips it like everything else. */
+  .hero-photo-muted {
+    filter: saturate(0.7);
   }
 
   /* Sits above the wash and below the content. */

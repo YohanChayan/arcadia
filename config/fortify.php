@@ -71,9 +71,13 @@ return [
     | authentication or password reset when the operations are successful
     | and the user is authenticated. You are free to change this value.
     |
+    | Arcadia's sign-ins land by role (`User::homeAfterSignIn()`, bound in
+    | `FortifyServiceProvider`); this is only the fallback of the responses not
+    | bound there, such as a password confirmation with no intended page.
+    |
     */
 
-    'home' => '/dashboard',
+    'home' => '/',
 
     /*
     |--------------------------------------------------------------------------

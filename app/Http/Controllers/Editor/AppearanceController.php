@@ -23,7 +23,6 @@ class AppearanceController
 {
     public function guide(Request $request, Guide $guide): RedirectResponse
     {
-        $this->ownLocale($guide);
         [$palette, $accent] = $this->validated($request);
 
         $guide->forceFill(['default_palette' => $palette, 'default_accent' => $accent])->save();
@@ -33,7 +32,6 @@ class AppearanceController
 
     public function reader(Request $request, Guide $guide, Reader $reader): RedirectResponse
     {
-        $this->ownLocale($guide);
         abort_unless($reader->guide_id === $guide->id, 404);
         [$palette, $accent] = $this->validated($request);
 
@@ -56,11 +54,5 @@ class AppearanceController
         ]);
 
         return [Palette::from($data['palette']), Accent::from($data['accent'])];
-    }
-
-    /** A guide of the other language is not this editor's, whatever the id in the URL. */
-    private function ownLocale(Guide $guide): void
-    {
-        abort_unless($guide->locale === app()->getLocale(), 404);
     }
 }

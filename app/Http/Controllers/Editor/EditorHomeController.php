@@ -9,7 +9,6 @@ use App\Models\Guide;
 use App\Models\Inquiry;
 use App\Models\Setting;
 use App\Services\GuideVisits;
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +22,7 @@ use Inertia\Response;
  */
 class EditorHomeController
 {
-    public function __invoke(Request $request, Site $site, GuideVisits $visits): Response
+    public function __invoke(Request $request, GuideVisits $visits): Response
     {
         // What the guides' presentations brought in: the last 30 days, or since the start.
         $window = $request->query('window') === 'all' ? 'all' : '30';
@@ -34,7 +33,7 @@ class EditorHomeController
         $guides = Guide::query()->where('locale', $locale);
 
         return Inertia::render('editor/Home', [
-            'siteUrl' => $site->url($site->homePath()),
+            'siteUrl' => route('home'),
             'stats' => [
                 'inquiries' => [
                     'pending' => (clone $inquiries)->atStage(InquiryStage::PENDING)->count(),

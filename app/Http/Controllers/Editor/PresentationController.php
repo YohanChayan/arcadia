@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Editor;
 use App\Models\AccessRequest;
 use App\Models\Guide;
 use App\Services\GuidePresentation;
-use App\Services\Site\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,20 +19,16 @@ class PresentationController
     /** The pitch: a few lines to present the guide. Blank clears it. */
     public function update(Request $request, Guide $guide): RedirectResponse
     {
-        $this->ownLocale($guide);
-
         $pitch = $request->validate(['pitch' => ['nullable', 'string', 'max:'.Guide::MAX_PITCH]])['pitch'] ?? null;
         $guide->forceFill(['pitch' => filled($pitch) ? trim($pitch) : null])->save();
 
         return back()->with('success', __('editor.images.flash.pitch_saved'));
     }
 
-    public function preview(Guide $guide, Site $site, GuidePresentation $presentation): Response
+    public function preview(Guide $guide, GuidePresentation $presentation): Response
     {
-        $this->ownLocale($guide);
-
         return Inertia::render('GuidePresentation', [
-            ...$presentation->present($guide, $site),
+            ...$presentation->present($guide),
             'state' => 'open',
             'signInUrl' => null,
             'email' => null,
@@ -42,11 +37,5 @@ class PresentationController
             'messageMax' => AccessRequest::MAX_MESSAGE,
             'preview' => true,
         ]);
-    }
-
-    /** A guide of the other language is not this editor's, whatever the id in the URL. */
-    private function ownLocale(Guide $guide): void
-    {
-        abort_unless($guide->locale === app()->getLocale(), 404);
     }
 }

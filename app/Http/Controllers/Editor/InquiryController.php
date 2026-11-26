@@ -17,7 +17,7 @@ use Inertia\Response;
  * chat, or a mail on a request from before sign-in. Where each stands — nothing yet, or a guide —
  * is read from the work done on it (`InquiryStage`); deleting one removes it for good.
  *
- * Another language's request is a 404 here, whatever id is in the URL, as every editor screen is.
+ * A request in a language not being edited is a 404 here, whatever id is in the URL.
  */
 class InquiryController
 {

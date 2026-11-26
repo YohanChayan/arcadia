@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -10,8 +9,6 @@ use Tighten\Ziggy\Ziggy;
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
-
-    public function __construct(private readonly Site $site) {}
 
     /**
      * Determines the current asset version.
@@ -39,7 +36,7 @@ class HandleInertiaRequests extends Middleware
             'user' => fn () => $request->user()
                 ? array_merge($request->user()->only('name', 'email', 'email_verified_at', 'approved_at'), [
                     // The role on the account's membership.
-                    'role' => $this->site->roleOf($request->user())?->only([
+                    'role' => $request->user()->membershipRole()?->only([
                         'name',
                         'alias_number',
                         'alias',
@@ -55,10 +52,18 @@ class HandleInertiaRequests extends Middleware
             // Set once by a Google sign-in (`GoogleController`); the shell shows the offer.
             'offerPasskey' => fn () => (bool) session('offer_passkey'),
 
-            // The request's language, never the account's: the URL decides, and the editor's
-            // locale-named routes must match the page. A closure, so it is read after the route
-            // group has set the language.
+            // The screens' language, never the account's — a guide's link speaks the guide's own. A
+            // closure, so it is read after the controller has had its say.
             'locale' => fn () => app()->getLocale(),
+
+            // What a link to Arcadia previews as, for `SeoHead`: its social image in this language,
+            // and Arcadia's name. A new artwork ships under a new file name, because platforms cache
+            // a preview by URL; each is named by the month it was made (`og-arcadia-2026-11-*`).
+            // The domain is `APP_URL`'s, never the request's — a mirror must not preview itself.
+            'ogImage' => fn () => '/img/brand/og-arcadia-2026-11-'.app()->getLocale().'.jpg',
+            'ogImageAlt' => fn () => __('landing.meta.image_alt'),
+            'siteName' => 'Arcadia',
+            'siteDomain' => parse_url(config('app.url'), PHP_URL_HOST) ?: '',
 
             // For the server render, which has no `@routes` script (`ssr.js`). Guests only: a
             // signed-in page is never server-rendered.

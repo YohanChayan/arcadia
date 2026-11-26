@@ -44,7 +44,7 @@ class GuidePresentationTest extends TestCase
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     private function owner(): User
@@ -77,7 +77,7 @@ class GuidePresentationTest extends TestCase
     public function test_with_a_cover_the_link_previews_as_the_guide(): void
     {
         $this->actingAs($this->owner())
-            ->post("/es/editor/guides/{$this->guide->id}/images/cover", ['image' => UploadedFile::fake()->image('cover.png', 1536, 1024)]);
+            ->post("/editor/guides/{$this->guide->id}/images/cover", ['image' => UploadedFile::fake()->image('cover.png', 1536, 1024)]);
         auth()->logout();
         $image = $this->guide->images()->sole();
 
@@ -93,7 +93,7 @@ class GuidePresentationTest extends TestCase
         $this->guide->update(['status' => GuideStatus::DRAFT]);
 
         $this->get($this->link())->assertNotFound();
-        $this->get('/guia/'.str_repeat('a', 24))->assertNotFound();
+        $this->get('/guide/'.str_repeat('a', 24))->assertNotFound();
     }
 
     public function test_looking_at_it_spends_no_device_but_reading_it_does(): void
@@ -112,14 +112,14 @@ class GuidePresentationTest extends TestCase
     public function test_the_owner_writes_the_pitch_and_previews_the_page(): void
     {
         $this->actingAs($this->owner())
-            ->put("/es/editor/guides/{$this->guide->id}/pitch", ['pitch' => '  Nueva presentación  '])
+            ->put("/editor/guides/{$this->guide->id}/pitch", ['pitch' => '  Nueva presentación  '])
             ->assertRedirect();
         $this->assertSame('Nueva presentación', $this->guide->fresh()->pitch);
 
-        $this->put("/es/editor/guides/{$this->guide->id}/pitch", ['pitch' => str_repeat('a', Guide::MAX_PITCH + 1)])
+        $this->put("/editor/guides/{$this->guide->id}/pitch", ['pitch' => str_repeat('a', Guide::MAX_PITCH + 1)])
             ->assertSessionHasErrors('pitch');
 
-        $this->get("/es/editor/guides/{$this->guide->id}/presentation")
+        $this->get("/editor/guides/{$this->guide->id}/presentation")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('GuidePresentation')
@@ -128,7 +128,7 @@ class GuidePresentationTest extends TestCase
                 ->where('accessUrl', null)
                 ->where('guide.pitch', 'Nueva presentación'));
 
-        $this->put("/es/editor/guides/{$this->guide->id}/pitch", ['pitch' => ''])->assertRedirect();
+        $this->put("/editor/guides/{$this->guide->id}/pitch", ['pitch' => ''])->assertRedirect();
         $this->assertNull($this->guide->fresh()->pitch);
     }
 }

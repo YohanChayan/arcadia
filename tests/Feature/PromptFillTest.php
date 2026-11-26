@@ -89,7 +89,7 @@ class PromptFillTest extends TestCase
         $this->assertStringEndsWith("## Instrucciones extra\n\nSolo fuentes en español.", $filled['prompt']);
 
         $guide = $this->guide();
-        $this->post("/es/editor/guides/{$guide->id}/prompt", [
+        $this->post("/editor/guides/{$guide->id}/prompt", [
             'version_id' => $version->id,
             'values' => ['topic' => 'Excel', 'language' => 'es', 'extra_instructions' => 'Solo fuentes en español.'],
         ])->assertSessionHasNoErrors();
@@ -97,7 +97,7 @@ class PromptFillTest extends TestCase
 
         // No variable may take its name.
         $next = PromptTemplate::create(['name' => 'Otro']);
-        $this->post("/es/editor/prompts/{$next->id}/variables", ['name' => 'extra_instructions', 'label' => 'x', 'type' => 'text'])
+        $this->post("/editor/prompts/{$next->id}/variables", ['name' => 'extra_instructions', 'label' => 'x', 'type' => 'text'])
             ->assertSessionHasErrors('name');
     }
 
@@ -118,7 +118,7 @@ class PromptFillTest extends TestCase
         $template = $this->template();
         $version = $template->latestVersion();
 
-        $this->postJson("/es/editor/prompts/{$template->id}/fill", [
+        $this->postJson("/editor/prompts/{$template->id}/fill", [
             'version_id' => $version->id,
             'values' => ['topic' => 'Excel', 'language' => 'en'],
         ])->assertOk()
@@ -129,7 +129,7 @@ class PromptFillTest extends TestCase
 
         // Another template's version is not this template's to fill.
         $other = PromptTemplate::create(['name' => 'Otro']);
-        $this->postJson("/es/editor/prompts/{$template->id}/fill", ['version_id' => $other->latestVersion()->id, 'values' => []])
+        $this->postJson("/editor/prompts/{$template->id}/fill", ['version_id' => $other->latestVersion()->id, 'values' => []])
             ->assertNotFound();
     }
 
@@ -137,23 +137,23 @@ class PromptFillTest extends TestCase
     {
         $template = $this->template();
 
-        $this->post("/es/editor/prompts/{$template->id}/variables", ['name' => 'time_per_day', 'label' => 'Tiempo', 'type' => 'text', 'required' => false])
+        $this->post("/editor/prompts/{$template->id}/variables", ['name' => 'time_per_day', 'label' => 'Tiempo', 'type' => 'text', 'required' => false])
             ->assertRedirect()->assertSessionHasNoErrors();
 
         foreach (['topic', 'Topic', '1st', 'with space'] as $name) {
-            $this->post("/es/editor/prompts/{$template->id}/variables", ['name' => $name, 'label' => 'x', 'type' => 'text'])
+            $this->post("/editor/prompts/{$template->id}/variables", ['name' => $name, 'label' => 'x', 'type' => 'text'])
                 ->assertSessionHasErrors('name');
         }
 
         $variable = PromptVariable::where('name', 'time_per_day')->sole();
-        $this->put("/es/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'time_per_day', 'label' => 'Tiempo al día', 'type' => 'text', 'required' => true])
+        $this->put("/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'time_per_day', 'label' => 'Tiempo al día', 'type' => 'text', 'required' => true])
             ->assertSessionHasNoErrors();
         $this->assertTrue($variable->fresh()->required);
 
-        $this->post("/es/editor/prompts/{$template->id}/variables/{$variable->id}/move/up");
+        $this->post("/editor/prompts/{$template->id}/variables/{$variable->id}/move/up");
         $this->assertSame(4, $variable->fresh()->position);
 
-        $this->delete("/es/editor/prompts/{$template->id}/variables/{$variable->id}")->assertRedirect();
+        $this->delete("/editor/prompts/{$template->id}/variables/{$variable->id}")->assertRedirect();
         $this->assertSame(4, PromptVariable::count());
     }
 
@@ -162,7 +162,7 @@ class PromptFillTest extends TestCase
         $template = $this->template();
         $template->latestVersion()->sections()->create(['kind' => PromptSectionKind::COPY, 'body' => '{{context}} y {{topic}}', 'position' => 3]);
 
-        $this->get("/es/editor/prompts/{$template->id}")
+        $this->get("/editor/prompts/{$template->id}")
             ->assertInertia(fn ($page) => $page->where('undeclared', ['context'])->has('variables', 4)->has('fillVersion.variables', 4));
     }
 
@@ -172,7 +172,7 @@ class PromptFillTest extends TestCase
         $version = $template->latestVersion();
         $guide = $this->guide();
 
-        $this->post("/es/editor/guides/{$guide->id}/prompt", [
+        $this->post("/editor/guides/{$guide->id}/prompt", [
             'version_id' => $version->id,
             'values' => ['topic' => 'Excel', 'language' => 'es', 'stray' => 'ignored'],
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -184,15 +184,15 @@ class PromptFillTest extends TestCase
 
         // Frozen: its variables refuse changes, and the template carries on in a new version.
         $variable = $version->variables->first();
-        $this->put("/es/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'topic', 'label' => 'x', 'type' => 'text'])
+        $this->put("/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'topic', 'label' => 'x', 'type' => 'text'])
             ->assertStatus(409);
-        $this->post("/es/editor/prompts/{$template->id}/versions");
+        $this->post("/editor/prompts/{$template->id}/versions");
         $this->assertCount(4, $template->latestVersion()->variables);
 
         // The content screen reopens it on that version, filled as it was, beside the newer one —
         // and offers no template but the research one.
         PromptTemplate::create(['name' => PromptTemplate::COVER]);
-        $this->get("/es/editor/guides/{$guide->id}/content")->assertInertia(fn ($page) => $page
+        $this->get("/editor/guides/{$guide->id}/content")->assertInertia(fn ($page) => $page
             ->where('research.prompt.name', PromptTemplate::RESEARCH)
             ->has('research.prompt.versions', 2)
             ->where('research.versionId', $version->id)
@@ -201,7 +201,7 @@ class PromptFillTest extends TestCase
 
         // Only a version of the research template is recorded.
         $cover = PromptTemplate::where('name', PromptTemplate::COVER)->sole()->latestVersion();
-        $this->post("/es/editor/guides/{$guide->id}/prompt", ['version_id' => $cover->id, 'values' => []])
+        $this->post("/editor/guides/{$guide->id}/prompt", ['version_id' => $cover->id, 'values' => []])
             ->assertNotFound();
     }
 
@@ -210,7 +210,7 @@ class PromptFillTest extends TestCase
         $this->template();
         $guide = $this->guide();
 
-        $this->get("/es/editor/guides/{$guide->id}/content")->assertInertia(fn ($page) => $page
+        $this->get("/editor/guides/{$guide->id}/content")->assertInertia(fn ($page) => $page
             ->where('research.versionId', null)
             ->where('research.values', ['topic' => 'Excel', 'level' => 'intermediate', 'goal' => 'Conseguir trabajo', 'language' => 'es']));
     }
@@ -220,20 +220,22 @@ class PromptFillTest extends TestCase
         $version = $this->template()->latestVersion();
         $guide = $this->guide();
 
-        $this->post("/es/editor/guides/{$guide->id}/prompt", ['version_id' => $version->id, 'values' => ['language' => 'es']])
+        $this->post("/editor/guides/{$guide->id}/prompt", ['version_id' => $version->id, 'values' => ['language' => 'es']])
             ->assertSessionHasErrors('values');
 
         $this->assertNull($guide->fresh()->prompt_version_id);
         $this->assertFalse($version->fresh()->isFrozen());
     }
 
-    public function test_another_languages_guide_cannot_be_recorded_here(): void
+    public function test_the_other_languages_guide_is_recorded_by_its_id(): void
     {
         $version = $this->template()->latestVersion();
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel', 'level' => Level::BASIC]);
 
-        $this->post("/es/editor/guides/{$english->id}/prompt", ['version_id' => $version->id, 'values' => ['topic' => 'x', 'language' => 'en']])
-            ->assertNotFound();
+        $this->post("/editor/guides/{$english->id}/prompt", ['version_id' => $version->id, 'values' => ['topic' => 'Excel', 'language' => 'en']])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['topic' => 'Excel', 'language' => 'en'], $english->fresh()->prompt_values);
     }
 
     public function test_the_starter_template_declares_every_blank_it_uses(): void
@@ -315,13 +317,13 @@ class PromptFillTest extends TestCase
         $template = $this->template();
         $variable = $template->latestVersion()->variables()->where('name', 'notes')->sole();
 
-        $this->put("/es/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'notes', 'label' => 'Notas', 'type' => 'longtext', 'default_value' => 'Solo fuentes en español'])
+        $this->put("/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'notes', 'label' => 'Notas', 'type' => 'longtext', 'default_value' => 'Solo fuentes en español'])
             ->assertRedirect();
-        $this->post("/es/editor/prompts/{$template->id}/variables", ['name' => 'price', 'label' => 'Precio', 'type' => 'price'])
+        $this->post("/editor/prompts/{$template->id}/variables", ['name' => 'price', 'label' => 'Precio', 'type' => 'price'])
             ->assertRedirect();
         Setting::forLocale('es')->fill(['price' => '2.50', 'price_note' => 'BCV'])->save();
 
-        $this->get("/es/editor/prompts/{$template->id}")->assertInertia(fn ($page) => $page
+        $this->get("/editor/prompts/{$template->id}")->assertInertia(fn ($page) => $page
             ->where('fillVersion.variables.2.default', 'Solo fuentes en español')
             ->where('fillVersion.variables.0.default', null)
             ->where('fillVersion.variables.4.name', 'price')
@@ -331,19 +333,19 @@ class PromptFillTest extends TestCase
     public function test_a_step_length_starts_at_the_hosts_setting_and_its_own_default_wins(): void
     {
         $template = $this->template();
-        $this->post("/es/editor/prompts/{$template->id}/variables", ['name' => 'step_minutes', 'label' => 'Paso', 'type' => 'step_length'])
+        $this->post("/editor/prompts/{$template->id}/variables", ['name' => 'step_minutes', 'label' => 'Paso', 'type' => 'step_length'])
             ->assertRedirect();
         Setting::forLocale('es')->fill(['step_min_minutes' => 3, 'step_max_minutes' => 6])->save();
 
-        $this->get("/es/editor/prompts/{$template->id}")->assertInertia(fn ($page) => $page
+        $this->get("/editor/prompts/{$template->id}")->assertInertia(fn ($page) => $page
             ->where('fillVersion.variables.4.name', 'step_minutes')
             ->where('fillVersion.variables.4.default', '3 a 6'));
 
         $variable = $template->latestVersion()->variables()->where('name', 'step_minutes')->sole();
-        $this->put("/es/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'step_minutes', 'label' => 'Paso', 'type' => 'step_length', 'default_value' => '2 a 4'])
+        $this->put("/editor/prompts/{$template->id}/variables/{$variable->id}", ['name' => 'step_minutes', 'label' => 'Paso', 'type' => 'step_length', 'default_value' => '2 a 4'])
             ->assertRedirect();
 
-        $this->get("/es/editor/prompts/{$template->id}")->assertInertia(fn ($page) => $page->where('fillVersion.variables.4.default', '2 a 4'));
+        $this->get("/editor/prompts/{$template->id}")->assertInertia(fn ($page) => $page->where('fillVersion.variables.4.default', '2 a 4'));
     }
 
     public function test_the_arcadia_flyer_template_starts_filled_and_draws_no_empty_field(): void

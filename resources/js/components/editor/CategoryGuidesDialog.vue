@@ -25,7 +25,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useEditorRoute } from '@/composables/useEditorRoute.js';
 
 const props = defineProps({
     open: { type: Boolean, default: false },
@@ -38,7 +37,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
-const editorRoute = useEditorRoute();
 
 const query = ref('');
 const selected = ref([]);
@@ -118,7 +116,7 @@ const file = (move = false) => {
 
     processing.value = true;
     router.post(
-        editorRoute('vocabulary.categories.guides.store', {
+        route('editor.vocabulary.categories.guides.store', {
             term: props.category.id,
         }),
         { guide_ids: selected.value, move },
@@ -143,7 +141,7 @@ const file = (move = false) => {
 
 const remove = (guide) => {
     router.delete(
-        editorRoute('vocabulary.categories.guides.destroy', {
+        route('editor.vocabulary.categories.guides.destroy', {
             term: props.category.id,
             guide: guide.id,
         }),

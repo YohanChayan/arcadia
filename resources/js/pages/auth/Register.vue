@@ -3,7 +3,7 @@
  * An email-and-password account on Arcadia — the second way in, beside Google (2026-10-15).
  * Anyone may create one; it reads no guide until a guide is shared with its email and the email
  * is verified, which is the next screen. Fortify's `/register`
- * (`Site::authPage()`).
+ * (`FortifyServiceProvider`).
  */
 import { Link, useForm } from '@inertiajs/vue3'
 import SeoHead from '@/components/common/SeoHead.vue'

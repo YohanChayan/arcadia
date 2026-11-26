@@ -39,18 +39,18 @@ class PromptTemplateTest extends TestCase
 
     private function section(PromptTemplate $template, string $body = 'Eres un curador.', PromptSectionKind $kind = PromptSectionKind::PERSONA)
     {
-        return $this->post("/es/editor/prompts/{$template->id}/sections", ['kind' => $kind->value, 'body' => $body]);
+        return $this->post("/editor/prompts/{$template->id}/sections", ['kind' => $kind->value, 'body' => $body]);
     }
 
     public function test_a_template_is_created_with_its_first_version_and_opened(): void
     {
-        $response = $this->post('/es/editor/prompts', ['name' => 'Investigación', 'description' => 'Para Excel']);
+        $response = $this->post('/editor/prompts', ['name' => 'Investigación', 'description' => 'Para Excel']);
 
         $template = PromptTemplate::sole();
-        $response->assertRedirect("/es/editor/prompts/{$template->id}");
+        $response->assertRedirect("/editor/prompts/{$template->id}");
         $this->assertSame([1], $template->versions->pluck('number')->all());
 
-        $this->get("/es/editor/prompts/{$template->id}")
+        $this->get("/editor/prompts/{$template->id}")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('editor/prompts/Show')
@@ -59,12 +59,12 @@ class PromptTemplateTest extends TestCase
                 ->has('kinds', count(PromptSectionKind::cases())));
     }
 
-    public function test_one_template_serves_both_hosts(): void
+    public function test_one_template_serves_both_languages(): void
     {
         $this->template();
 
-        $this->get('/es/editor/prompts')->assertInertia(fn ($page) => $page->has('templates', 1));
-        $this->get('/en/editor/prompts')->assertInertia(fn ($page) => $page->has('templates', 1));
+        $this->get('/editor/prompts')->assertInertia(fn ($page) => $page->has('templates', 1));
+        $this->withSession(['locale' => 'en'])->get('/editor/prompts')->assertInertia(fn ($page) => $page->has('templates', 1));
     }
 
     public function test_sections_are_added_in_order_edited_moved_and_deleted(): void
@@ -77,15 +77,15 @@ class PromptTemplateTest extends TestCase
         [$first, $second] = $template->latestVersion()->sections->all();
         $this->assertSame([1, 2], [$first->position, $second->position]);
 
-        $this->put("/es/editor/prompts/{$template->id}/sections/{$first->id}", [
+        $this->put("/editor/prompts/{$template->id}/sections/{$first->id}", [
             'kind' => 'brief', 'title' => 'Quién aprende', 'body' => 'Quiere aprender {{topic}}',
         ])->assertRedirect();
         $this->assertSame('Quiere aprender {{topic}}', $first->fresh()->body);
 
-        $this->post("/es/editor/prompts/{$template->id}/sections/{$second->id}/move/up");
+        $this->post("/editor/prompts/{$template->id}/sections/{$second->id}/move/up");
         $this->assertSame(['Segundo', 'Quiere aprender {{topic}}'], $template->latestVersion()->sections()->pluck('body')->all());
 
-        $this->delete("/es/editor/prompts/{$template->id}/sections/{$first->id}")->assertRedirect();
+        $this->delete("/editor/prompts/{$template->id}/sections/{$first->id}")->assertRedirect();
         $this->assertSame(1, PromptSection::count());
     }
 
@@ -93,7 +93,7 @@ class PromptTemplateTest extends TestCase
     {
         $template = $this->template();
 
-        $this->post("/es/editor/prompts/{$template->id}/sections", ['kind' => 'poem', 'body' => ''])
+        $this->post("/editor/prompts/{$template->id}/sections", ['kind' => 'poem', 'body' => ''])
             ->assertSessionHasErrors(['kind', 'body']);
     }
 
@@ -103,17 +103,17 @@ class PromptTemplateTest extends TestCase
         $this->section($template, 'Primero');
         $original = PromptSection::sole();
 
-        $this->post("/es/editor/prompts/{$template->id}/versions")
-            ->assertRedirect("/es/editor/prompts/{$template->id}?version=2");
+        $this->post("/editor/prompts/{$template->id}/versions")
+            ->assertRedirect("/editor/prompts/{$template->id}?version=2");
 
         $latest = $template->latestVersion();
         $this->assertSame(2, $latest->number);
         $this->assertSame(['Primero'], $latest->sections->pluck('body')->all());
 
         // Version 1 opens read-only, and its sections are not the ones being edited.
-        $this->get("/es/editor/prompts/{$template->id}?version=1")
+        $this->get("/editor/prompts/{$template->id}?version=1")
             ->assertInertia(fn ($page) => $page->where('version.editable', false)->where('version.latest', false));
-        $this->delete("/es/editor/prompts/{$template->id}/sections/{$original->id}")->assertNotFound();
+        $this->delete("/editor/prompts/{$template->id}/sections/{$original->id}")->assertNotFound();
     }
 
     public function test_a_frozen_version_cannot_change(): void
@@ -124,9 +124,9 @@ class PromptTemplateTest extends TestCase
         $template->latestVersion()->freeze();
 
         $this->section($template, 'Otro')->assertStatus(409);
-        $this->put("/es/editor/prompts/{$template->id}/sections/{$section->id}", ['kind' => 'persona', 'body' => 'x'])->assertStatus(409);
-        $this->delete("/es/editor/prompts/{$template->id}/sections/{$section->id}")->assertStatus(409);
-        $this->delete("/es/editor/prompts/{$template->id}")->assertStatus(409);
+        $this->put("/editor/prompts/{$template->id}/sections/{$section->id}", ['kind' => 'persona', 'body' => 'x'])->assertStatus(409);
+        $this->delete("/editor/prompts/{$template->id}/sections/{$section->id}")->assertStatus(409);
+        $this->delete("/editor/prompts/{$template->id}")->assertStatus(409);
 
         $this->expectException(LogicException::class);
         $section->update(['body' => 'por la puerta de atrás']);
@@ -138,7 +138,7 @@ class PromptTemplateTest extends TestCase
         $this->section($template, 'Primero');
         $template->latestVersion()->freeze();
 
-        $this->post("/es/editor/prompts/{$template->id}/versions");
+        $this->post("/editor/prompts/{$template->id}/versions");
         $this->section($template, 'Segundo')->assertRedirect();
 
         $this->assertSame(['Primero', 'Segundo'], $template->latestVersion()->sections()->pluck('body')->all());
@@ -150,16 +150,16 @@ class PromptTemplateTest extends TestCase
         $v1 = $template->latestVersion();
         $v1->freeze();
 
-        $this->put("/es/editor/prompts/{$template->id}/versions/{$v1->id}", ['description' => 'Con foto de referencia'])
+        $this->put("/editor/prompts/{$template->id}/versions/{$v1->id}", ['description' => 'Con foto de referencia'])
             ->assertRedirect();
         $this->assertSame('Con foto de referencia', $v1->fresh()->description);
 
-        $this->put("/es/editor/prompts/{$template->id}/versions/{$v1->id}", ['description' => str_repeat('x', 256)])
+        $this->put("/editor/prompts/{$template->id}/versions/{$v1->id}", ['description' => str_repeat('x', 256)])
             ->assertSessionHasErrors('description');
 
-        $this->post("/es/editor/prompts/{$template->id}/versions");
+        $this->post("/editor/prompts/{$template->id}/versions");
         $this->assertNull($template->latestVersion()->description);
-        $this->get("/es/editor/prompts/{$template->id}?version=1")
+        $this->get("/editor/prompts/{$template->id}?version=1")
             ->assertInertia(fn ($page) => $page->where('version.description', 'Con foto de referencia'));
     }
 
@@ -168,7 +168,7 @@ class PromptTemplateTest extends TestCase
         $template = $this->template();
         $other = PromptTemplate::create(['name' => 'Otro']);
 
-        $this->put("/es/editor/prompts/{$template->id}/versions/{$other->latestVersion()->id}", ['description' => 'x'])
+        $this->put("/editor/prompts/{$template->id}/versions/{$other->latestVersion()->id}", ['description' => 'x'])
             ->assertNotFound();
     }
 
@@ -177,7 +177,7 @@ class PromptTemplateTest extends TestCase
         $template = $this->template();
         $this->section($template);
 
-        $this->delete("/es/editor/prompts/{$template->id}")->assertRedirect('/es/editor/prompts');
+        $this->delete("/editor/prompts/{$template->id}")->assertRedirect('/editor/prompts');
 
         $this->assertSame(0, PromptTemplate::count());
         $this->assertSame(0, PromptSection::count());
@@ -275,7 +275,7 @@ class PromptTemplateTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['approved_at' => now(), 'email_verified_at' => now()]));
 
-        $this->get('/es/editor/prompts')->assertForbidden();
-        $this->post('/es/editor/prompts', ['name' => 'x'])->assertForbidden();
+        $this->get('/editor/prompts')->assertForbidden();
+        $this->post('/editor/prompts', ['name' => 'x'])->assertForbidden();
     }
 }

@@ -45,7 +45,7 @@ class DeviceLimitTest extends TestCase
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     /** Ana opening the guide in a browser with no session — a new one, unless it carries a cookie. */
@@ -87,10 +87,10 @@ class DeviceLimitTest extends TestCase
     {
         $this->fillTheSlots();
 
-        $this->openInNewBrowser()->assertRedirect('/es/dispositivos');
+        $this->openInNewBrowser()->assertRedirect('/devices');
         $this->assertSame(3, Device::count());
 
-        $this->get('/es/dispositivos')
+        $this->get('/devices')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('reader/DeviceLimit')
@@ -100,7 +100,7 @@ class DeviceLimitTest extends TestCase
 
         $out = Device::query()->oldest('id')->first();
 
-        $this->put("/es/dispositivos/{$out->id}")->assertRedirect($this->link());
+        $this->put("/devices/{$out->id}")->assertRedirect($this->link());
 
         $this->assertModelMissing($out);
         $this->assertSame(3, Device::count());
@@ -122,14 +122,14 @@ class DeviceLimitTest extends TestCase
     {
         $this->fillTheSlots();
         $this->openInNewBrowser();
-        $this->put('/es/dispositivos/'.Device::query()->oldest('id')->value('id'));
+        $this->put('/devices/'.Device::query()->oldest('id')->value('id'));
 
-        $this->openInNewBrowser()->assertRedirect('/es/dispositivos');
-        $this->get('/es/dispositivos')->assertInertia(fn ($page) => $page->where('canReplace', false));
-        $this->put('/es/dispositivos/'.Device::query()->oldest('id')->value('id'))->assertForbidden();
+        $this->openInNewBrowser()->assertRedirect('/devices');
+        $this->get('/devices')->assertInertia(fn ($page) => $page->where('canReplace', false));
+        $this->put('/devices/'.Device::query()->oldest('id')->value('id'))->assertForbidden();
 
         $this->travel(31)->days();
-        $this->get('/es/dispositivos')->assertInertia(fn ($page) => $page->where('canReplace', true));
+        $this->get('/devices')->assertInertia(fn ($page) => $page->where('canReplace', true));
     }
 
     public function test_a_device_unused_for_ninety_days_frees_its_slot(): void
@@ -150,7 +150,7 @@ class DeviceLimitTest extends TestCase
         $device = Device::sole();
 
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
-        $this->actingAs($owner)->delete("/es/editor/accounts/{$this->ana->id}/devices/{$device->id}")->assertRedirect();
+        $this->actingAs($owner)->delete("/editor/accounts/{$this->ana->id}/devices/{$device->id}")->assertRedirect();
         $this->assertModelMissing($device);
 
         // Back in Ana's browser: its session still names the device.
@@ -164,16 +164,16 @@ class DeviceLimitTest extends TestCase
     {
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->put("/es/editor/accounts/{$this->ana->id}/device-limit", ['limit' => 4])->assertRedirect();
+        $this->actingAs($owner)->put("/editor/accounts/{$this->ana->id}/device-limit", ['limit' => 4])->assertRedirect();
         $this->fillTheSlots();
         $this->openInNewBrowser()->assertOk();
         $this->assertSame(4, Device::count());
 
         // Blank returns it to the site's.
-        $this->actingAs($owner)->put("/es/editor/accounts/{$this->ana->id}/device-limit", ['limit' => null]);
+        $this->actingAs($owner)->put("/editor/accounts/{$this->ana->id}/device-limit", ['limit' => null]);
         $this->assertNull(Membership::where('user_id', $this->ana->id)->value('device_limit'));
 
-        $this->actingAs($owner)->put("/es/editor/accounts/{$this->ana->id}/device-limit", ['limit' => 0])
+        $this->actingAs($owner)->put("/editor/accounts/{$this->ana->id}/device-limit", ['limit' => 0])
             ->assertSessionHasErrors('limit');
     }
 
@@ -182,7 +182,7 @@ class DeviceLimitTest extends TestCase
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
         $noMembership = User::factory()->create();
 
-        $this->actingAs($owner)->put("/es/editor/accounts/{$noMembership->id}/device-limit", ['limit' => 5])->assertNotFound();
+        $this->actingAs($owner)->put("/editor/accounts/{$noMembership->id}/device-limit", ['limit' => 5])->assertNotFound();
 
         // The owner reads the guide without becoming a device.
         $this->actingAs($owner)->get($this->link())->assertOk();
@@ -196,7 +196,7 @@ class DeviceLimitTest extends TestCase
 
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->get("/es/editor/guides/{$this->guide->id}/readers")
+        $this->actingAs($owner)->get("/editor/guides/{$this->guide->id}/readers")
             ->assertInertia(fn ($page) => $page
                 ->where('deviceLimit', 3)
                 ->where('readers.0.email', 'ana@gmail.com')

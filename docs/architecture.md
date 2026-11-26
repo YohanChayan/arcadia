@@ -1,8 +1,7 @@
 # Arcadia — the data model, the host and sign-in
 
 Arcadia, the learning guides, is this application. Its product code is the `app/` slice;
-`Site` (a singleton over `config/site.php`) answers its paths per language, its roles and
-who may sign in. This file is the shape of a guide in the database, then — at the end — how the
+`config/site.php` holds its languages, contact address and device limit. This file is the shape of a guide in the database, then — at the end — how the
 host and sign-in work. Migrations: `database/migrations/`, one file per table.
 Every product table is `guide_`-prefixed; the accounts tables (`roles`, `memberships`,
 `auth_providers`, `user_auth_providers`) are `2026_10_11_000000_create_accounts_tables.php`.
@@ -82,7 +81,7 @@ keeps it, since it is what the replacement must teach. The owner sees it under e
 (`ItemBrief`), open by itself on a line marked unavailable and in the fix dialog, with a YouTube
 search in its own words and a replacement prompt to paste into an AI — offered on every link, since
 a line is replaced when it is poor as well as when it is gone. The prompt asks for the guide's
-step length — its research prompt's `step_minutes`, else the host's setting — an evidenced
+step length — its research prompt's `step_minutes`, else its language's setting — an evidenced
 `segment` from a longer video, and never the same link. **Never sent to a reader**:
 `GuidePresenter` lists the fields a reader gets. A line written by hand has none; it cannot be
 edited in the editor yet.
@@ -158,7 +157,7 @@ A guide's `link_token` — 24 lowercase characters, minted on creation, never ta
 unique — is its route key. `rotateLinkToken()` revokes a link that travelled too far. `status` is
 `draft` until the owner publishes.
 
-**The catalogue** (`/es/guias` · `/en/guides`, `CatalogueController`, ADR 0023) lists a language's
+**The catalogue** (`/guides`, `CatalogueController`, ADR 0023) lists the screens' language's
 guides that `Guide::scopeListed()` admits: published, with a released version, **open for
 enrollment and `in_catalogue`** (ADR 0024). `in_catalogue` is on by default and switched on the
 Readers screen only while the guide is open: off keeps an open guide to its link, still taking
@@ -170,11 +169,10 @@ indexed yet, as the presentations are not.
 
 ## The reader's page
 
-`/guia/{token}` in Spanish, `/guide/{token}` in English (`Site::guidePath()`,
-`GuidePageController`). It serves **only a published guide of that slug's language, and only its
+`/guide/{token}` (`GuidePageController`), **in the guide's own language**, whatever the session
+holds: the token alone finds it (ADR 0025). It serves **only a published guide, and only its
 latest released version** — a draft is never shown. A wrong or rotated token, a draft, an
-unreleased guide, the other language's guide: all the same 404, so a link says nothing about
-what else exists. It is `noindex`, with its own canonical.
+unreleased guide: all the same 404, so a link says nothing about what else exists. It is `noindex`, with its own canonical.
 
 - **One presenter, two doors.** `GuidePresenter` builds the page's data for a version; the public
   link and the editor's **Preview** (`/editor/guides/{id}/preview?version=N`, any version, a draft
@@ -412,12 +410,11 @@ release.
 
 ## The reader's own pages
 
-`routes/reader.php`: `/es/mis-guias` · `/en/my-guides` (`Site::readerPath()`),
-named `<locale>.reader.*`, behind the floor and `role:reader` — the reader role of a
+`routes/reader.php`: `/my-guides` and `/help`, named `reader.*`, behind the floor and `role:reader` — the reader role of a
 Arcadia membership — and **not** `approved`, since the membership is a reader's admission.
 
 - **The dashboard** (`Reader\DashboardController`, `pages/reader/Dashboard.vue`) lists
-  every guide assigned to the account in this language, each card in that reader's colours,
+  every guide assigned to the account, in every language, each card in that reader's colours,
   with its link once the guide is published and released ("being prepared" until then), and
   where the reader stands on it (`GuideProgressSummary`, against the released version by each
   line's key, as the guide page counts): lines, videos, links and practices done of total, stages
@@ -446,14 +443,12 @@ Arcadia membership — and **not** `approved`, since the membership is a reader'
   session — the session keeps `arcadia.motivated.<guide id>` — and shown once as a toast. The page
   also remembers it in `sessionStorage`, since going Back restores the props it was sent with.
   None for the owner, and none is remembered while there is no phrase to show.
-- **Help** (`Reader\HelpController`, `pages/reader/Help.vue`): `/es/ayuda` · `/en/help`
-  (`Site::helpPath()`) — short answers, which are copy (`help`), and the address in
+- **Help** (`Reader\HelpController`, `pages/reader/Help.vue`): `/help` — short answers, which are copy (`help`), and the address in
   `contact_email`. Only the account's device limit and that address come from the server.
 - **The reader's bar** (`ReaderLayout`, picked by `shellFor`) sits above "My guides", help
   and a guide its reader opens — not the device limit, nor a guide the owner reads or previews.
 - **Their colours** are saved by `Reader\AppearanceController` — from a dashboard card or the
-  guide page, through `ReaderColoursSheet` — on their own assignment only: anyone else's, or the
-  other language's, is a 404. The editor's badge then reads **Reader**.
+  guide page, through `ReaderColoursSheet` — on their own assignment only: anyone else's is a 404. The editor's badge then reads **Reader**.
 - **Their ticks** are saved by `Reader\ProgressController` from the guide page: one idempotent
   `PUT {reader}/progress` with `{ key, done }` per tap, shown at once and taken back with a
   message if it fails. One `guide_ticks` row per ticked line — account, guide, item key, when.
@@ -487,17 +482,17 @@ request's prompt. They were registered terms until 2026-10-16.
 
 ## The editor
 
-The owner's screens, once per language, under `/es/editor` and `/en/editor`
-(`routes/editor.php`, named `<locale>.editor.*`, behind `role:admin`). **Each
-editor edits its own language only**: the locale is the URL's, so the Spanish editor lists,
-opens and files under Spanish guides and terms — whatever language the owner's account is in —
-and another language's guide is a 404 there, whatever id is in the URL. Each editor's nav links
-to the other.
+The owner's screens, under `/editor` (`routes/editor.php`, named `editor.*`, behind
+`role:admin`). **The screens' language decides what is listed** (ADR 0025): with the profile
+menu's switch on Spanish, the editor lists and files under Spanish guides, terms, phrases and
+settings. The guides list shows each language's total, so the other language's guides are
+visible as a number. **A guide's own screens** (`/editor/guides/{id}/…`) open whatever its
+language, by id, and offer its language's categories, topics and phrases.
 
-- **Dashboard** (`Editor\EditorHomeController`, `/es/editor` · `/en/editor`), where a sign-in
-  lands, in the language last used on Arcadia: new and total
+- **Dashboard** (`Editor\EditorHomeController`, `/editor`), where an owner's sign-in
+  lands: new and total
   requests, published and draft guides, the price, the five latest requests with their reply
-  links and the five guides last edited — every figure counted from this host's rows. Below them,
+  links and the five guides last edited — every figure counted from this language's rows. Below them,
   **Guide pages**: for each guide open for enrollment or with any figure, its presentation's
   **visits**, **requests** and **enrolled** (requests approved), over the last 30 days or since the
   start (`?window=all`), and the requests still waiting — see § Readers.
@@ -561,7 +556,7 @@ to the other.
   answered. A middle stage, `prompted`, went on 2026-10-22, when the prompt moved onto the guide;
   a request's `prompt_*` columns still hold what was copied before then, and a guide started from
   such a request inherits it. See below.
-- **Settings** (`Editor\SettingsController`, `/editor/settings`): this host's `guide_settings` row
+- **Settings** (`Editor\SettingsController`, `/editor/settings`): this language's `guide_settings` row
   — the **price** a guide is offered at, in dollars, shown beside the landing page's button and
   in its popup, and an optional **price note** (`price_note`, up to 24 characters) shown beside
   it wherever it appears, through `components/landing/Price.vue` — `BCV`, so a reader in
@@ -573,13 +568,13 @@ to the other.
   the research prompt's `step_length` variable starts at it, and whatever a guide's prompt was
   filled with is that guide's.
 - **Front end**: `pages/editor/`, in `EditorLayout` — `DashboardShell` with its own
-  nav, its brand leading to the editor's home, and no language or theme controls: the URL decides
-  the language and Arcadia is dark only. Every screen builds from the component library
+  nav, its brand leading to the editor's home, and the language switch in the profile menu;
+  no theme control, as Arcadia is dark only. Every screen builds from the component library
   (`components/ui`, `components/common`); guides-only parts live in `components/`, and
   anything reusable the library lacked went into `common/` — `CheckboxGroup`, for topics. The content blocks are in
   `components/editor/content/`, and `NodeForm` renders any node's form from one field
-  list (`fields.js`) — a new field is an entry there and a rule in `ContentNodeRequest`. Route names go through
-  `useEditorRoute()`, which adds the host's locale prefix, so no screen spells `arcadia.es`.
+  list (`fields.js`) — a new field is an entry there and a rule in `ContentNodeRequest`. Screens call Ziggy's `route()` with
+  the route's name, directly (§ Routes and the language).
 
 ## Research prompts
 
@@ -587,8 +582,9 @@ The owner researches a guide with an AI outside the application — their own, b
 and keeps the prompt here (`guide_prompt_templates` → `guide_prompt_versions` →
 `guide_prompt_sections`).
 
-- **One template serves both hosts.** It is not filed under a locale: the language is one of its
-  variables, so the research routine is written once. Both editors list the same templates.
+- **One template serves both languages.** It is not filed under a locale: the language is one of
+  its variables, so the research routine is written once. The editor lists every template,
+  whatever the screens' language.
 - **A template is created with version 1**, as a guide is (`PromptTemplate::booted()`).
 - **A version is ordered, typed sections** (`PromptSectionKind`): the AI's role, who is
   learning, how to research, what to reject, the stages, the wording, practice — and the
@@ -598,10 +594,10 @@ and keeps the prompt here (`guide_prompt_templates` → `guide_prompt_versions` 
   section of any other version is a 404 to every write. **New version**
   (`DraftNextPromptVersion`) copies the latest, at any time.
 - **A version declares its variables** (`guide_prompt_variables`, `PromptVariableType`): the name
-  its placeholders use — **always English**, whatever the host's language, since a request's
+  its placeholders use — **always English**, whatever the screens' language, since a request's
   values arrive by those names; only the label is translated — a label, a type — text, long text, or a choice of level, language, or this
-  host's categories — a **price**, text that starts at the price this host's settings offer a
-  guide at — a **step length**, text that starts at this host's `4 a 8` — a **phone**, rendered grouped with dashes (`04128023555` → `0412-802-3555`) so an
+  language's categories — a **price**, text that starts at the price this language's settings offer a
+  guide at — a **step length**, text that starts at this language's `4 a 8` — a **phone**, rendered grouped with dashes (`04128023555` → `0412-802-3555`) so an
   image shows it legibly without the model regrouping its digits — whether it is required, and a **default value** its field starts filled with
   (`default_value`, frozen with the version). A goal is text (ADR 0020). The fill-in form is generated from
   them, in their order. The template screen names any placeholder no variable declares, one click
@@ -679,14 +675,14 @@ and keeps the prompt here (`guide_prompt_templates` → `guide_prompt_versions` 
   an early version asked it to skip a dash, and it drew the dash. It **starts filled** — the
   results excepted: left empty, the model writes one per area of growth (work, starting
   something, the personal), none tied to a topic — with the site's address, an invitation, 4:5, and a `price` blank at
-  the host's price. A proportion, never pixels. Tied to no guide, it is filled from its own
+  the price of the screens' language. A proportion, never pixels. Tied to no guide, it is filled from its own
   template screen. Idempotent by name; run where the template lacks its current text, it writes
   it as a new version, so each approach stays to compare. Not in `DatabaseSeeder`.
 
 - **`GuideFlyerPromptTemplateSeeder`** writes a fourth, "Flyer de guía — imagen": the same kind of
   image selling **one guide**, by the same rule, offered on that guide's Presentation screen
   filled from it (`PromptTemplate::GUIDE_FLYER`) — title, category, pitch, goals and the guide's
-  language; the rest from its defaults and the host's price. The headline is **the result the
+  language; the rest from its defaults and the price of the screens' language. The headline is **the result the
   guide promises**, written by the model from the title and goals unless the owner gives one —
   not the title, which names the topic — in the same decided tone, with mini artefacts of the
   guide's own subject; its **goals become the cards, as results**, the only
@@ -710,7 +706,7 @@ and keeps the prompt here (`guide_prompt_templates` → `guide_prompt_versions` 
 - **A guide started from a request** ("Crear guía", `InquiryGuideController` →
   `StartGuideFromInquiry`) is a draft made through `SaveGuide`: titled by the prompt's `topic`, at
   its `level`, with its `goal` as the guide's first goal line, under its `category` when that
-  names a term of the host's language. It
+  names a term of the screens' language. It
   inherits the request's prompt version and values (`guides.inquiry_id`, `prompt_version_id`,
   `prompt_values`), and its edit screen shows them under "Hecha con". One guide per request;
   starting the guide marks the request read. A guide written by hand has no provenance.
@@ -758,8 +754,7 @@ next version.
 ## Requests for a guide
 
 The landing page's one action is a popup (`components/landing/RequestDialog.vue`) that
-posts to its language's path — `POST /pedir` from `/es`, `/ask` from `/en`
-(`Site::inquiryPath()`) — into `guide_inquiries` (`Inquiry`), in that language.
+posts to `POST /ask` into `guide_inquiries` (`Inquiry`), in the screens' language.
 
 **Anyone may ask — no account is needed** (decided 2026-10-16, reversing a sign-in requirement
 built the same day: a stranger asked to sign in first is one who does not ask).
@@ -781,7 +776,7 @@ What the popup asks for:
 dropped as taps too many; the columns stay, read by the editor and the prompt popup on the
 requests that carry them. `Inquiry::requesterName()` reads the account's name, else a typed one.
 
-The popup shows Arcadia's contact address (`Site::contactEmail()`) under the form and on
+The popup shows Arcadia's contact address (`site.contact_email`) under the form and on
 its thank-you, which also repeats the contact typed and, when recorded, the account — the way
 out for someone who typed their number or address wrong.
 
@@ -797,11 +792,40 @@ held off by a hidden `website` field that must stay empty and by `throttle:5,10`
 
 `InquiryTest` holds each rule here.
 
+## Routes and the language
+
+**Each page has one address**, in English like the code, and a name with no language in it
+(ADR 0025). The route files are loaded on their own from `bootstrap/app.php`: `web.php` (public),
+`editor.php`, `reader.php` and `devices.php`, each with its middleware written once. Inside one,
+a guide's or a prompt's routes share a prefix group (`guides/{guide:id}`), a controller with
+three or more routes is a `Route::controller()` group, and numeric ids are constrained once on the
+group's `where()`, never with a global `Route::pattern`, which would reach Fortify's `{token}` and
+`{id}` too.
+
+**One language, kept in the session.** `PUT /language` (`LanguageController`) writes it, from
+`LanguageSwitch` on the public and reader bars and from the editor's profile menu.
+`ResolveLocale` applies it on every request, else Spanish (`site.default_locale`), and never the
+browser's or the account's. The shared `locale` prop reports it. `laravel-vue-i18n` loads one
+language's messages at boot, so `app.js` loads the new one whenever a visit arrives in
+another: on `success` and on `navigate`, because a visit back to the same address replaces its
+history entry and Inertia fires no `navigate` for it.
+
+**The old addresses** — `/es/…`, `/en/…`, `/guia/{token}`, `/privacidad` — answer a GET with a 301
+to their page (`LegacyPathController`), applying the language they carried first.
+
+**The frontend calls `route()` by name.** Ziggy's `@routes` sets it on `window`, and
+`resources/js/types/global.d.ts` declares it so `vue-tsc` accepts it in a script. Wayfinder's
+output (`resources/js/wayfinder`, gitignored) types the kit's account settings pages. Generate
+it with `php artisan wayfinder:generate --with-form`, because the pages use its form variants and
+`vue-tsc` fails without them.
+
 ## One site, on any host
 
 Arcadia is the whole application, so it answers whatever host reaches it: its routes are bound
-to no host (`routes/web.php`). Its links, canonicals, emails and Google
-callback are built on `APP_URL` (`Site::url()`), never on the request's host.
+to no host. Its links, canonicals and Google callback are built with `route()` on the request's
+host; behind Caddy, which forwards from a trusted proxy, that is `APP_URL`'s. Queued mail has no
+request and resolves on `APP_URL`. The link preview's image domain is always `APP_URL`'s
+(`HandleInertiaRequests`).
 
 **Which hosts reach it is the edge's decision, not the app's.** The proxy in front — Caddy in
 production — lists the real hosts, refuses the rest, and owns any redirect from a former host;
@@ -809,7 +833,7 @@ the app refuses nothing by host.
 
 ## Who may sign in, and how
 
-Three ways in, one rule. **Admission is `Site::admits()`**: an `admin` membership on an
+Three ways in, one rule. **Admission is `User::isAdmitted()`**: an `admin` membership on an
 approved account (the owner), or a `reader` membership. No membership, no entry. Every way in asks
 it before the user is signed in, never after:
 
@@ -819,7 +843,7 @@ it before the user is signed in, never after:
 - **Google** — `AdmitGoogleAccount`, asked before anything is written; a first-time account gets a
   reader membership. See *Readers* above for how an assignment links to it.
 - **A passkey** — Laravel's passkey controller signs the user in itself and never reaches
-  `authenticateUsing`, so `Passkeys::authorizeLoginUsing()` asks `admits()` too. A passkey
+  `authenticateUsing`, so `Passkeys::authorizeLoginUsing()` asks `isAdmitted()` too. A passkey
   registered before a membership was removed does not outlive it.
 
 **Passkeys are optional twice.** `PASSKEYS_ENABLED` (default on) adds Fortify's passkey feature,

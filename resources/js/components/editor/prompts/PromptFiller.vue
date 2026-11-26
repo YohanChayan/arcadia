@@ -17,7 +17,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     templateId: { type: Number, required: true },
@@ -32,8 +31,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['copied'])
-
-const editorRoute = useEditorRoute()
 
 // Every form also carries a one-off line for this research, added at the end of the prompt and
 // kept with the values (`PromptRenderer::EXTRA`).
@@ -76,7 +73,7 @@ const render = () => {
     timer = setTimeout(async () => {
         const mine = ++ticket
         try {
-            const { data } = await window.axios.post(editorRoute('prompts.fill', props.templateId), {
+            const { data } = await window.axios.post(route('editor.prompts.fill', props.templateId), {
                 version_id: props.version.id,
                 values: { ...values },
                 ...(props.guideId ? { guide_id: props.guideId } : {}),

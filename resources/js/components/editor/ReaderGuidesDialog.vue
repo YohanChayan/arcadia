@@ -7,7 +7,6 @@
 import { BookOpen, UserRound } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // The reader shown, or null while closed: { email, name, has_account, guides: [{ id, title, status, assigned_at }] }.
@@ -17,7 +16,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-const editorRoute = useEditorRoute()
 
 const statusFor = value => props.statuses.find(s => s.value === value) ?? { label: value, tone: 'neutral' }
 
@@ -43,7 +41,7 @@ const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'nu
                 <li v-for="guide in reader?.guides ?? []" :key="guide.id" class="flex list-none items-center gap-3 py-2.5">
                     <BookOpen :size="16" class="shrink-0 text-ink-4" aria-hidden="true" />
                     <div class="min-w-0 flex-1">
-                        <Link :href="editorRoute('readers.index', { guide: guide.id })"
+                        <Link :href="route('editor.readers.index', { guide: guide.id })"
                               class="block truncate text-sm font-medium text-ink no-underline hover:text-accent hover:underline">
                             {{ guide.title }}
                         </Link>

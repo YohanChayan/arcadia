@@ -54,7 +54,6 @@ class ActivityImportController
 
     private function draft(Guide $guide): Version
     {
-        abort_unless($guide->locale === app()->getLocale(), 404);
         $version = $guide->latestVersion();
         abort_if($version->isReleased(), 409);
 

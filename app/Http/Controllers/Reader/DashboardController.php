@@ -12,24 +12,22 @@ use App\Services\Appearance;
 use App\Services\GuideProgressSummary;
 use App\Services\MotivationPicker;
 use App\Services\ReadingStreak;
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * A reader's own guides in this language — every guide assigned to their account, each in their
+ * A reader's own guides, in every language — every guide assigned to their account, each in their
  * colours, with its link once it can be read, where they stand on it (`GuideProgressSummary`),
  * the line to continue with, opened on it, a short phrase for that moment and one to welcome them (`MotivationPicker`), their run of days
  * with a tick (`ReadingStreak`), and the colours to change. A reader removed from every guide still gets here, to an empty list.
  */
 class DashboardController
 {
-    public function __invoke(Request $request, Site $site, GuideProgressSummary $summary, MotivationPicker $motivation, ReadingStreak $streak): Response
+    public function __invoke(Request $request, GuideProgressSummary $summary, MotivationPicker $motivation, ReadingStreak $streak): Response
     {
         $readers = Reader::query()
             ->where('user_id', $request->user()->id)
-            ->whereHas('guide', fn ($guides) => $guides->where('locale', app()->getLocale()))
             ->with(['user:id,name', 'guide' => fn ($guides) => $guides
                 ->with(['phrases', 'images' => fn ($images) => $images->where('slot', ImageSlot::COVER)])
                 ->withExists(['versions as has_release' => fn ($versions) => $versions->whereNotNull('released_at')])])
@@ -44,12 +42,12 @@ class DashboardController
             'email' => $request->user()->email,
             'welcome' => $motivation->welcome(app()->getLocale(), $name),
             'streak' => $streak->for($request->user()),
-            'guides' => $readers->map(function (Reader $reader) use ($site, $summary, $motivation) {
+            'guides' => $readers->map(function (Reader $reader) use ($summary, $motivation) {
                 // Null until there is a release to read — nothing to count yet, nothing to cheer.
                 $progress = ($version = $reader->guide->releasedVersion()) ? $summary->for($reader, $version) : null;
                 // Only a published guide with a release opens; until then it is being prepared.
                 $url = $reader->guide->status === GuideStatus::PUBLISHED && $reader->guide->has_release
-                    ? $site->guideUrl($reader->guide->link_token, $reader->guide->locale)
+                    ? route('guide', $reader->guide->link_token)
                     : null;
 
                 return [

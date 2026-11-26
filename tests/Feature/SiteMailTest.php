@@ -64,7 +64,7 @@ class SiteMailTest extends TestCase
         $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
 
         // A reader added to a guide (the queue is sync in tests: the job runs at once).
-        $this->actingAs($this->owner)->post("/es/editor/guides/{$guide->id}/readers", ['email' => 'ana@gmail.com', 'notify' => true]);
+        $this->actingAs($this->owner)->post("/editor/guides/{$guide->id}/readers", ['email' => 'ana@gmail.com', 'notify' => true]);
         SendInquiryNotificationJob::dispatch(Inquiry::create(['locale' => 'es', 'topic' => 'Canva', 'contact' => 'eva@gmail.com']));
         SendAccessRequestNotificationJob::dispatch($guide->accessRequests()->create(['user_id' => $reader->id]));
         $reader->notify(new QueuedVerifyEmail);
@@ -82,7 +82,7 @@ class SiteMailTest extends TestCase
         $this->assertStringContainsString('Excel para el trabajo', SentMail::where('mailable', GuideSharedMail::class)->sole()->subject);
         $this->assertSame('es', SentMail::where('mailable', GuideSharedMail::class)->sole()->locale);
 
-        $response = $this->get('/en/editor/settings/mail')
+        $response = $this->withSession(['locale' => 'en'])->get('/editor/settings/mail')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('editor/settings/Mail')
                 ->where('filter.range', '24h')
@@ -104,19 +104,19 @@ class SiteMailTest extends TestCase
         $this->freezeTime();
         Mail::raw('new', fn ($message) => $message->to('new@gmail.com')->subject('Just now'));
 
-        $this->actingAs($this->owner)->get('/es/editor/settings/mail')
+        $this->actingAs($this->owner)->get('/editor/settings/mail')
             ->assertInertia(fn ($page) => $page
                 ->where('sent.in_range', 1)
                 ->where('sent.mails.0.subject', 'Just now')
                 ->where('sent.mails.0.kind', __('editor.settings.mail.kinds.direct')));
 
-        $this->get('/es/editor/settings/mail?mail_range=7d')
+        $this->get('/editor/settings/mail?mail_range=7d')
             ->assertInertia(fn ($page) => $page
                 ->where('sent.in_range', 2)
                 ->where('sent.mails.0.subject', 'Just now')
                 ->where('sent.mails.1.subject', 'Three days ago'));
 
-        $this->get('/es/editor/settings/mail?mail_range=forever')->assertSessionHasErrors('mail_range');
+        $this->get('/editor/settings/mail?mail_range=forever')->assertSessionHasErrors('mail_range');
     }
 
     public function test_a_mail_older_than_thirty_days_is_pruned_when_the_next_is_sent(): void

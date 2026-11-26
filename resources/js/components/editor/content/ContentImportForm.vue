@@ -16,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 import { sniffAnswerKind } from './answerKind.js'
 
 const props = defineProps({
@@ -24,8 +23,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['done', 'kind'])
-
-const editorRoute = useEditorRoute()
 
 const file = ref(null)
 const replace = ref(false)
@@ -64,7 +61,7 @@ const check = async () => {
     const form = new FormData()
     form.append('file', file.value)
     try {
-        const { data } = await window.axios.post(editorRoute('import.preview', props.guideId), form)
+        const { data } = await window.axios.post(route('editor.import.preview', props.guideId), form)
         preview.value = data
     } catch (error) {
         fileError.value = error.response?.data?.errors?.file?.[0] ?? ''
@@ -76,7 +73,7 @@ const check = async () => {
 
 const confirm = () => {
     importing.value = true
-    router.post(editorRoute('import.store', props.guideId), {
+    router.post(route('editor.import.store', props.guideId), {
         file: file.value,
         replace: replace.value,
         apply_details: applyDetails.value,

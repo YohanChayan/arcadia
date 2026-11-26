@@ -53,12 +53,12 @@ class GuideNotesTest extends TestCase
 
     private function notesUrl(?Reader $reader = null): string
     {
-        return '/es/mis-guias/'.($reader ?? $this->reader)->id.'/notes';
+        return '/my-guides/'.($reader ?? $this->reader)->id.'/notes';
     }
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     public function test_a_reader_writes_a_note_on_a_line_and_on_a_stage_and_finds_them_on_the_page(): void

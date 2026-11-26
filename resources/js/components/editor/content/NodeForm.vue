@@ -47,9 +47,9 @@ const submit = () => {
     const options = { preserveScroll: true, onSuccess: () => emit('done') }
 
     if (props.row) {
-        form.put(content.route('update', props.node, props.row.id), options)
+        form.put(route('editor.content.update', { guide: content.guideId, node: props.node, id: props.row.id }), options)
     } else {
-        form.transform(data => ({ ...data, parent_id: props.parentId })).post(content.route('store', props.node), options)
+        form.transform(data => ({ ...data, parent_id: props.parentId })).post(route('editor.content.store', { guide: content.guideId, node: props.node }), options)
     }
 }
 </script>

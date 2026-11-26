@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     open: { type: Boolean, default: false },
@@ -20,7 +19,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-const editorRoute = useEditorRoute()
 
 const form = useForm({ name: '' })
 
@@ -34,8 +32,8 @@ const submit = () => {
     const options = { preserveScroll: true, onSuccess: () => emit('close') }
 
     props.term
-        ? form.put(editorRoute('vocabulary.update', { vocabulary: props.vocabulary, term: props.term.id }), options)
-        : form.post(editorRoute('vocabulary.store', { vocabulary: props.vocabulary }), options)
+        ? form.put(route('editor.vocabulary.update', { vocabulary: props.vocabulary, term: props.term.id }), options)
+        : form.post(route('editor.vocabulary.store', { vocabulary: props.vocabulary }), options)
 }
 </script>
 

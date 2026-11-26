@@ -14,7 +14,6 @@ import EditorTitle from '@/components/editor/EditorTitle.vue'
 import Eyebrow from '@/components/common/Eyebrow.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     siteUrl: { type: String, required: true },
@@ -28,13 +27,11 @@ const props = defineProps({
     presentations: { type: Array, default: () => [] },
 })
 
-const editorRoute = useEditorRoute()
-
 const groups = computed(() => [
     {
         key: 'inquiries',
         title: trans('editor.home.inquiries.title'),
-        href: editorRoute('inquiries.index'),
+        href: route('editor.inquiries.index'),
         tiles: [
             { label: trans('editor.home.inquiries.pending'), value: props.stats.inquiries.pending, tone: 'text-accent' },
             { label: trans('editor.home.inquiries.total'), value: props.stats.inquiries.total, tone: 'text-ink-3' },
@@ -43,7 +40,7 @@ const groups = computed(() => [
     {
         key: 'guides',
         title: trans('editor.home.guides.title'),
-        href: editorRoute('guides.index'),
+        href: route('editor.guides.index'),
         tiles: [
             { label: trans('editor.home.guides.published'), value: props.stats.guides.published, tone: 'text-success' },
             { label: trans('editor.home.guides.drafts'), value: props.stats.guides.drafts, tone: 'text-ink' },
@@ -54,14 +51,14 @@ const groups = computed(() => [
     {
         key: 'price',
         title: trans('editor.home.price.title'),
-        href: editorRoute('settings.edit'),
+        href: route('editor.settings.edit'),
         tiles: [
             { label: trans('editor.home.price.per'), value: props.stats.price, tone: 'text-ink' },
         ],
     },
 ])
 
-const setWindow = value => router.get(editorRoute('home'), value === 'all' ? { window: 'all' } : {}, { preserveScroll: true, preserveState: true })
+const setWindow = value => router.get(route('editor.home'), value === 'all' ? { window: 'all' } : {}, { preserveScroll: true, preserveState: true })
 
 const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 </script>
@@ -76,7 +73,7 @@ const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeri
                     <ExternalLink :size="16" aria-hidden="true" />
                     {{ $t('editor.home.view_site') }}
                 </a>
-                <Link :href="editorRoute('guides.create')" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
+                <Link :href="route('editor.guides.create')" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
                     <Plus :size="16" aria-hidden="true" />
                     {{ $t('editor.guides.new') }}
                 </Link>
@@ -128,7 +125,7 @@ const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeri
                     <tbody class="divide-y divide-rule">
                         <tr v-for="row in presentations" :key="row.id">
                             <td class="py-2.5 pr-3">
-                                <Link :href="editorRoute('readers.index', { guide: row.id })" class="font-medium text-ink no-underline hover:text-accent">{{ row.title }}</Link>
+                                <Link :href="route('editor.readers.index', { guide: row.id })" class="font-medium text-ink no-underline hover:text-accent">{{ row.title }}</Link>
                                 <Badge v-if="!row.open_for_enrollment" variant="neutral" class="ml-2">{{ $t('editor.home.presentations.closed') }}</Badge>
                             </td>
                             <td class="px-3 py-2.5 text-right font-mono tabular-nums text-ink">{{ row.visits }}</td>
@@ -145,7 +142,7 @@ const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeri
             <section class="panel p-5">
                 <div class="mb-3 flex items-baseline justify-between">
                     <Eyebrow as="h2">{{ $t('editor.home.latest_inquiries') }}</Eyebrow>
-                    <Link :href="editorRoute('inquiries.index')" class="text-[11px] text-ink-4 no-underline transition-colors hover:text-accent">
+                    <Link :href="route('editor.inquiries.index')" class="text-[11px] text-ink-4 no-underline transition-colors hover:text-accent">
                         {{ $t('editor.home.open') }}
                     </Link>
                 </div>
@@ -172,7 +169,7 @@ const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeri
             <section class="panel p-5">
                 <div class="mb-3 flex items-baseline justify-between">
                     <Eyebrow as="h2">{{ $t('editor.home.recent_guides') }}</Eyebrow>
-                    <Link :href="editorRoute('guides.index')" class="text-[11px] text-ink-4 no-underline transition-colors hover:text-accent">
+                    <Link :href="route('editor.guides.index')" class="text-[11px] text-ink-4 no-underline transition-colors hover:text-accent">
                         {{ $t('editor.home.open') }}
                     </Link>
                 </div>
@@ -180,7 +177,7 @@ const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeri
                 <p v-if="!recentGuides.length" class="m-0 py-6 text-center text-sm text-ink-4">{{ $t('editor.guides.empty.hint') }}</p>
                 <ul v-else class="m-0 divide-y divide-rule p-0">
                     <li v-for="guide in recentGuides" :key="guide.id" class="flex list-none items-center justify-between gap-3 py-3">
-                        <Link :href="editorRoute('content.show', { guide: guide.id })" class="min-w-0 truncate text-sm font-medium text-ink no-underline hover:text-accent">
+                        <Link :href="route('editor.content.show', { guide: guide.id })" class="min-w-0 truncate text-sm font-medium text-ink no-underline hover:text-accent">
                             {{ guide.title }}
                         </Link>
                         <Badge :variant="guide.status === 'published' ? 'ok' : 'neutral'" class="shrink-0">

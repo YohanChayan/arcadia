@@ -25,7 +25,7 @@ class AccessRequestedMail extends Mailable
         return $this->subject('Arcadia · piden inscribirse: '.str($request->guide->title)->limit(60))
             ->replyTo($request->user->email, $request->user->name)
             ->view('mail.access-request', [
-                'readersUrl' => route("{$request->guide->locale}.editor.readers.index", $request->guide->id),
+                'readersUrl' => route('editor.readers.index', $request->guide->id),
             ]);
     }
 }

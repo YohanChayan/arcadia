@@ -13,7 +13,6 @@ use App\Http\Requests\GuideRequest;
 use App\Models\Guide;
 use App\Models\Phrase;
 use App\Services\GuideVisits;
-use App\Services\Site\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -21,15 +20,15 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The guides of this site's language — listed, described, deleted. Their content (versions,
+ * The guides of the UI language — listed, described, deleted. Their content (versions,
  * stages, items) is edited on its own screen, not here.
  *
- * The site's locale is `app()->getLocale()`: the editor's route group sets it from the URL, so
- * `/es/editor` only ever sees and files Spanish guides.
+ * The list shows and files guides in the UI language, with each language's total; a guide's own
+ * screens work in the guide's language, whatever the UI's.
  */
 class GuideController
 {
-    public function index(Request $request, Site $site, GuideVisits $visits): Response
+    public function index(Request $request, GuideVisits $visits): Response
     {
         // Only one status when asked for; anything else is every guide.
         $status = GuideStatus::tryFrom((string) $request->query('status'));
@@ -61,7 +60,7 @@ class GuideController
             // publishing — and whether a reader could open it yet (`GuideLinkDialog`).
             ->through(fn (Guide $guide) => [
                 ...Arr::except($guide->toArray(), 'images'),
-                'link' => $site->guideUrl($guide->link_token, $guide->locale),
+                'link' => route('guide', $guide->link_token),
                 'readable' => $guide->status === GuideStatus::PUBLISHED && $guide->has_release,
                 // Its cover's wide crop across the card's top, or null while none is uploaded.
                 'cover' => $guide->cover()?->url('share'),
@@ -76,12 +75,14 @@ class GuideController
             'search' => $search,
             // Per status, whatever the filter, so each choice says how many it would show.
             'statusCounts' => $ofLocale()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            // Every language's total, so the other language's guides show as a number.
+            'localeTotals' => Guide::query()->toBase()->selectRaw('locale, count(*) as total')->groupBy('locale')->pluck('total', 'locale'),
         ]);
     }
 
     public function create(): Response
     {
-        return Inertia::render('editor/guides/Create', $this->formOptions());
+        return Inertia::render('editor/guides/Create', $this->formOptions(app()->getLocale()));
     }
 
     public function store(GuideRequest $request, SaveGuide $save): RedirectResponse
@@ -89,14 +90,12 @@ class GuideController
         $guide = $this->save($request, $save, null);
 
         return redirect()
-            ->route($this->name('guides.index'))
+            ->route('editor.guides.index')
             ->with('success', __('editor.guides.flash.created', ['title' => $guide->title]));
     }
 
     public function edit(Guide $guide): Response
     {
-        $this->ownLocale($guide);
-
         return Inertia::render('editor/guides/Edit', [
             'guide' => [
                 ...$guide->only('id', 'title', 'category_id'),
@@ -117,31 +116,29 @@ class GuideController
                 'values' => $guide->prompt_values ?? [],
                 'inquiry' => $guide->inquiry?->only('id', 'topic', 'name', 'created_at'),
             ] : null,
-            ...$this->formOptions(),
+            ...$this->formOptions($guide->locale),
         ]);
     }
 
     public function update(GuideRequest $request, Guide $guide, SaveGuide $save, TellReaders $tell): RedirectResponse
     {
-        $this->ownLocale($guide);
         $this->save($request, $save, $guide);
         // Set to published with a release already there: whoever was waiting is told now.
         $tell->waiting($guide);
 
         return redirect()
-            ->route($this->name('guides.index'))
+            ->route('editor.guides.index')
             ->with('success', __('editor.guides.flash.updated', ['title' => $guide->title]));
     }
 
     public function destroy(Guide $guide): RedirectResponse
     {
-        $this->ownLocale($guide);
         $title = $guide->title;
         // Versions and all their content cascade with it.
         $guide->delete();
 
         return redirect()
-            ->route($this->name('guides.index'))
+            ->route('editor.guides.index')
             ->with('success', __('editor.guides.flash.deleted', ['title' => $title]));
     }
 
@@ -151,7 +148,6 @@ class GuideController
      */
     public function rotateLink(Guide $guide): RedirectResponse
     {
-        $this->ownLocale($guide);
         $guide->rotateLinkToken();
 
         return back()->with('success', __('editor.guides.flash.rotated'));
@@ -174,22 +170,11 @@ class GuideController
         );
     }
 
-    /** A guide of the other language is not this editor's, whatever the id in the URL. */
-    private function ownLocale(Guide $guide): void
-    {
-        abort_unless($guide->locale === app()->getLocale(), 404);
-    }
-
-    private function name(string $route): string
-    {
-        return app()->getLocale().'.editor.'.$route;
-    }
-
     /** @return array<string, mixed> */
-    private function formOptions(): array
+    private function formOptions(string $locale): array
     {
         $terms = fn (Vocabulary $vocabulary) => $vocabulary->model()::query()
-            ->where('locale', app()->getLocale())
+            ->where('locale', $locale)
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -199,7 +184,7 @@ class GuideController
             'categories' => $terms(Vocabulary::CATEGORIES),
             'topics' => $terms(Vocabulary::TOPICS),
             // To choose from, by moment — only those a guide chooses for (`PhraseMoment::perGuide()`).
-            'phrases' => Phrase::query()->where('locale', app()->getLocale())->whereIn('moment', PhraseMoment::perGuide())
+            'phrases' => Phrase::query()->where('locale', $locale)->whereIn('moment', PhraseMoment::perGuide())
                 ->oldest('id')->get(['id', 'moment', 'text']),
             'moments' => PhraseMoment::guideOptions(),
         ];

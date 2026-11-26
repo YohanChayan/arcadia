@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -22,33 +24,35 @@ class LandingTest extends TestCase
 
         // Absolute guide URLs take their scheme and port from `APP_URL`; pin production's.
         config(['app.url' => 'https://arcadia.yhndevside.com']);
+        URL::forceScheme('https');
     }
 
-    public function test_the_landing_page_renders_in_the_language_of_its_url(): void
+    public function test_the_landing_page_renders_in_the_language_chosen_here(): void
     {
-        // An English browser at `/es` still gets Spanish: the URL decides.
+        // An English browser still gets Spanish until it chooses: the browser never decides.
         $this->withHeader('Accept-Language', 'en-US')
-            ->get('/es')
+            ->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Landing')
                 ->where('locale', 'es')
                 ->where('noIndex', true)
-                ->where('canonicalUrl', 'https://arcadia.yhndevside.com/es')
-                ->where('alternates', ['en' => 'https://arcadia.yhndevside.com/en']));
+                ->where('canonicalUrl', 'https://arcadia.yhndevside.com')
+                ->missing('alternates'));
 
-        $this->get('/en')
+        $this->from('/')->put('/language', ['locale' => 'en'])->assertRedirect('/');
+
+        $this->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('locale', 'en')
-                ->where('canonicalUrl', 'https://arcadia.yhndevside.com/en')
-                ->where('alternates', ['es' => 'https://arcadia.yhndevside.com/es']));
+                ->where('canonicalUrl', 'https://arcadia.yhndevside.com'));
     }
 
     public function test_arcadia_names_itself_in_both_languages(): void
     {
         foreach (['es' => 'Entrar · Arcadia', 'en' => 'Sign in · Arcadia'] as $locale => $signIn) {
-            $this->get('/'.$locale)->assertInertia(fn ($page) => $page
+            $this->withSession(['locale' => $locale])->get('/')->assertInertia(fn ($page) => $page
                 ->where('pageTitle', fn ($title) => str_starts_with($title, 'Arcadia · '))
                 ->where('metaDescription', fn ($text) => str_contains($text, 'Arcadia'))
                 ->where('ogImageAlt', fn ($text) => str_starts_with($text, 'Arcadia — '))
@@ -68,7 +72,7 @@ class LandingTest extends TestCase
 
         // No former host or old name left in what a visitor reads.
         foreach (['es', 'en'] as $locale) {
-            $copy = json_encode(trans('arcadia', [], $locale), JSON_UNESCAPED_UNICODE);
+            $copy = collect(File::allFiles(lang_path($locale)))->map(fn ($file) => File::get($file->getPathname()))->implode("\n");
             foreach (['aprende.', 'learning.yhndevside', 'YHN Dev Side · Learning'] as $old) {
                 $this->assertStringNotContainsString($old, $copy, "{$locale}: {$old}");
             }
@@ -77,36 +81,34 @@ class LandingTest extends TestCase
 
     public function test_every_public_page_stays_out_of_search_engines(): void
     {
-        foreach (['/es', '/en', '/privacidad', '/privacy', '/login'] as $path) {
+        foreach (['/', '/guides', '/privacy', '/login'] as $path) {
             $this->get($path)->assertInertia(fn ($page) => $page->where('noIndex', true));
         }
     }
 
     public function test_the_page_knows_where_its_popup_asks_for_a_guide(): void
     {
-        $this->get('/es')->assertInertia(fn ($page) => $page
-            ->where('inquiryUrl', '/pedir')
-            ->where('privacyUrl', '/privacidad')
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('inquiryUrl', '/ask')
+            ->where('privacyUrl', '/privacy')
             ->where('loginUrl', '/login'));
-
-        $this->get('/en')->assertInertia(fn ($page) => $page->where('inquiryUrl', '/ask'));
     }
 
     public function test_the_popup_knows_the_verified_account_a_request_is_recorded_with(): void
     {
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('requester', null));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('requester', null));
 
         $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)
             ->create(['email' => 'ana@gmail.com', 'email_verified_at' => null]));
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('requester', null));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('requester', null));
 
         $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']));
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('requester.email', 'bob@gmail.com'));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('requester.email', 'bob@gmail.com'));
     }
 
-    public function test_each_language_has_its_privacy_note(): void
+    public function test_the_privacy_note_speaks_the_language_chosen_here(): void
     {
-        $this->get('/privacidad')
+        $this->get('/privacy')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Privacy')
@@ -114,16 +116,12 @@ class LandingTest extends TestCase
                 ->where('email', 'yhndevside@gmail.com')
                 ->where('locale', 'es'));
 
-        $this->get('/privacy')->assertOk()->assertInertia(fn ($page) => $page->where('locale', 'en'));
-
-        // Each path is its own language's, whatever was read before.
-        $this->get('/privacy')->assertInertia(fn ($page) => $page->where('locale', 'en'));
-        $this->get('/privacidad')->assertInertia(fn ($page) => $page->where('locale', 'es'));
+        $this->withSession(['locale' => 'en'])->get('/privacy')->assertOk()->assertInertia(fn ($page) => $page->where('locale', 'en'));
     }
 
     public function test_the_page_uses_the_arcadia_root_view_without_analytics(): void
     {
-        $this->get('/es')
+        $this->get('/')
             ->assertOk()
             ->assertSee('data-site="arcadia"', false)
             ->assertDontSee('googletagmanager', false)

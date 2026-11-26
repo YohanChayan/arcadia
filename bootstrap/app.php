@@ -9,8 +9,6 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecogniseDevice;
 use App\Http\Middleware\RemoveTrailingSlash;
 use App\Http\Middleware\ResolveLocale;
-use App\Http\Middleware\SetLocale;
-use App\Services\Site\Site;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,7 +21,13 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
+        // One file per surface, each with its own middleware written once.
+        web: [
+            __DIR__.'/../routes/web.php',
+            __DIR__.'/../routes/editor.php',
+            __DIR__.'/../routes/reader.php',
+            __DIR__.'/../routes/devices.php',
+        ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -48,7 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Signed in already and at a sign-in page: on to where a sign-in lands — a reader's
         // guides, the owner's editor.
-        $middleware->redirectUsersTo(fn (Request $request) => app(Site::class)->homeAfterSignIn($request->user()));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()->homeAfterSignIn());
 
         $middleware->alias([
             'disable-ssr' => DisableSsrForAuth::class,
@@ -56,7 +60,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'approved' => EnsureUserIsApproved::class,
             'has-role' => EnsureUserHasRecognisedRole::class,
             'role' => EnsureUserHasRole::class,
-            'locale' => SetLocale::class,
             'device' => RecogniseDevice::class,
         ]);
     })
@@ -113,7 +116,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 // props (`HandleInertiaRequests`).
                 fn () => Inertia::render('errors/Error', [
                     'status' => $status,
-                    'contactEmail' => app(Site::class)->contactEmail(),
+                    'contactEmail' => config('site.contact_email'),
                 ])
                     ->toResponse($request)
                     ->setStatusCode($status),

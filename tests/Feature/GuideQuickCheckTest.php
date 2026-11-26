@@ -54,13 +54,13 @@ class GuideQuickCheckTest extends TestCase
 
     private function answer(array $answers, ?string $key = null, ?Reader $reader = null)
     {
-        return $this->actingAs($this->ana)->putJson('/es/mis-guias/'.($reader ?? $this->reader)->id.'/check', ['key' => $key ?? $this->video->key, 'answers' => $answers]);
+        return $this->actingAs($this->ana)->putJson('/my-guides/'.($reader ?? $this->reader)->id.'/check', ['key' => $key ?? $this->video->key, 'answers' => $answers]);
     }
 
     public function test_the_page_says_where_to_answer_and_carries_no_answer(): void
     {
-        $this->actingAs($this->ana)->get("/guia/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
-            ->where('progress.checkUrl', url("/es/mis-guias/{$this->reader->id}/check"))
+        $this->actingAs($this->ana)->get("/guide/{$this->guide->link_token}")->assertInertia(fn ($page) => $page
+            ->where('progress.checkUrl', url("/my-guides/{$this->reader->id}/check"))
             ->missing('stages.0.cards.0.items.0.activity.questions.0.correct')
             ->missing('stages.0.cards.0.items.0.activity.questions.0.explanation'));
     }
@@ -85,7 +85,7 @@ class GuideQuickCheckTest extends TestCase
 
     public function test_a_line_that_asks_is_ticked_only_by_answering_it(): void
     {
-        $tick = fn (Item $item, bool $done) => $this->actingAs($this->ana)->putJson("/es/mis-guias/{$this->reader->id}/progress", ['key' => $item->key, 'done' => $done]);
+        $tick = fn (Item $item, bool $done) => $this->actingAs($this->ana)->putJson("/my-guides/{$this->reader->id}/progress", ['key' => $item->key, 'done' => $done]);
 
         $tick($this->video, true)->assertUnprocessable();
         $this->assertSame(0, Tick::count());

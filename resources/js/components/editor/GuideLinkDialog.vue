@@ -14,7 +14,6 @@ import CodeBlock from '@/components/common/CodeBlock.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // The row: id, title, link, readable, status. Null closes the dialog.
@@ -22,7 +21,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-const editorRoute = useEditorRoute()
 
 const confirming = ref(false)
 const rotating = ref(false)
@@ -40,7 +38,7 @@ const state = computed(() => {
 
 const rotate = () => {
     rotating.value = true
-    router.post(editorRoute('guides.rotate-link', { guide: props.guide.id }), {}, {
+    router.post(route('editor.guides.rotate-link', { guide: props.guide.id }), {}, {
         preserveScroll: true,
         // The list reloads with the new link; the dialog reads it from the row.
         onFinish: () => {

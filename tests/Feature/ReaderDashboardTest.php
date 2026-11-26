@@ -54,7 +54,7 @@ class ReaderDashboardTest extends TestCase
         return $guide->readers()->create(['email' => $user->email, 'user_id' => $user->id]);
     }
 
-    public function test_a_reader_sees_their_own_guides_in_this_language(): void
+    public function test_a_reader_sees_their_own_guides_in_every_language(): void
     {
         $excel = $this->guide('Excel para el trabajo');
         $canva = $this->guide('Canva', readable: false);
@@ -66,19 +66,21 @@ class ReaderDashboardTest extends TestCase
         $this->assign($english);
         $this->assign($theirs, User::factory()->create());
 
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('reader/Dashboard')
                 ->where('email', 'ana@gmail.com')
-                ->has('guides', 2)
+                ->has('guides', 3)
                 ->where('guides.0.title', 'Excel para el trabajo')
                 ->where('guides.0.palette', 'forest')
                 ->where('guides.0.accent', 'amber')
-                ->where('guides.0.url', fn ($url) => str_ends_with($url, '/guia/'.$excel->link_token))
+                ->where('guides.0.url', fn ($url) => str_ends_with($url, '/guide/'.$excel->link_token))
                 // Assigned but not yet released: listed, with no way in.
                 ->where('guides.1.title', 'Canva')
                 ->where('guides.1.url', null)
+                ->where('guides.2.title', 'Excel for work')
+                ->where('guides.2.url', fn ($url) => str_ends_with($url, '/guide/'.$english->link_token))
                 ->where('noIndex', true));
     }
 
@@ -97,7 +99,7 @@ class ReaderDashboardTest extends TestCase
         $excel->tick('c', true);
         $excel->tick('d', true);
 
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page->where('streak', ['days' => 2, 'today' => true]));
     }
 
@@ -110,12 +112,12 @@ class ReaderDashboardTest extends TestCase
 
         // The next day, before ticking: yesterday still counts, and today is to do.
         $this->travelTo('2026-10-21 15:00:00');
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page->where('streak', ['days' => 1, 'today' => false]));
 
         // A day missed ends it.
         $this->travelTo('2026-10-22 15:00:00');
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page->where('streak', ['days' => 0, 'today' => false]));
     }
 
@@ -129,7 +131,7 @@ class ReaderDashboardTest extends TestCase
         $reader->tick('b', true);
         $reader->tick('a', false);
 
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page->where('streak', ['days' => 1, 'today' => true]));
     }
 
@@ -137,42 +139,42 @@ class ReaderDashboardTest extends TestCase
     {
         $this->assign($this->guide('Excel'))->delete();
 
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('guides', 0));
     }
 
     public function test_only_a_reader_reaches_it(): void
     {
-        $this->get('/es/mis-guias')->assertRedirect('/login');
+        $this->get('/my-guides')->assertRedirect('/login');
 
         $admin = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
-        $this->actingAs($admin)->get('/es/mis-guias')->assertForbidden();
+        $this->actingAs($admin)->get('/my-guides')->assertForbidden();
 
         // An account with no membership has no role here.
-        $this->actingAs(User::factory()->create())->get('/es/mis-guias')->assertForbidden();
+        $this->actingAs(User::factory()->create())->get('/my-guides')->assertForbidden();
     }
 
     public function test_a_reader_gets_help_with_the_support_address_and_their_device_limit(): void
     {
         $this->assign($this->guide('Excel'));
 
-        $this->actingAs($this->ana)->get('/es/ayuda')
+        $this->actingAs($this->ana)->get('/help')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('reader/Help')
                 ->where('contactEmail', config('site.contact_email'))
                 ->where('deviceLimit', 3));
 
-        $this->get('/en/help')->assertOk();
+        $this->withSession(['locale' => 'en'])->get('/help')->assertOk()->assertInertia(fn ($page) => $page->where('locale', 'en'));
     }
 
     public function test_only_a_reader_reaches_help(): void
     {
-        $this->get('/es/ayuda')->assertRedirect('/login');
+        $this->get('/help')->assertRedirect('/login');
 
         $admin = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
-        $this->actingAs($admin)->get('/es/ayuda')->assertForbidden();
+        $this->actingAs($admin)->get('/help')->assertForbidden();
     }
 
     public function test_a_reader_saves_their_own_colours_and_the_badge_reads_reader(): void
@@ -180,7 +182,7 @@ class ReaderDashboardTest extends TestCase
         $reader = $this->assign($this->guide('Excel'));
 
         $this->actingAs($this->ana)
-            ->put("/es/mis-guias/{$reader->id}/appearance", ['palette' => 'plum', 'accent' => 'pink'])
+            ->put("/my-guides/{$reader->id}/appearance", ['palette' => 'plum', 'accent' => 'pink'])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
 
@@ -194,14 +196,12 @@ class ReaderDashboardTest extends TestCase
     {
         $bob = User::factory()->withRole(Role::ALIAS_READER)->create();
         $bobs = $this->assign($this->guide('Excel'), $bob);
-        $english = $this->assign($this->guide('Excel for work', locale: 'en'));
         $mine = $this->assign($this->guide('Canva'));
 
         $this->actingAs($this->ana);
 
-        $this->put("/es/mis-guias/{$bobs->id}/appearance", ['palette' => 'plum', 'accent' => 'pink'])->assertNotFound();
-        $this->put("/es/mis-guias/{$english->id}/appearance", ['palette' => 'plum', 'accent' => 'pink'])->assertNotFound();
-        $this->put("/es/mis-guias/{$mine->id}/appearance", ['palette' => '#000000', 'accent' => 'pink'])->assertSessionHasErrors('palette');
+        $this->put("/my-guides/{$bobs->id}/appearance", ['palette' => 'plum', 'accent' => 'pink'])->assertNotFound();
+        $this->put("/my-guides/{$mine->id}/appearance", ['palette' => '#000000', 'accent' => 'pink'])->assertSessionHasErrors('palette');
 
         $this->assertNull($bobs->fresh()->appearance_by);
         $this->assertNull($mine->fresh()->appearance_by);
@@ -213,13 +213,13 @@ class ReaderDashboardTest extends TestCase
         $guide->update(['default_palette' => Palette::GRAPHITE]);
         $this->assign($guide)->paint(Palette::FOREST, Accent::AMBER, Reader::BY_READER);
 
-        $this->actingAs($this->ana)->get('/guia/'.$guide->link_token)
+        $this->actingAs($this->ana)->get('/guide/'.$guide->link_token)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('appearance.--guide-ground', Palette::FOREST->colours()['ground'])
                 ->where('readerAppearance.palette', 'forest')
                 ->where('readerAppearance.accent', 'amber')
-                ->where('readerAppearance.saveUrl', fn ($url) => str_ends_with($url, '/es/mis-guias/'.$guide->readers()->first()->id.'/appearance')));
+                ->where('readerAppearance.saveUrl', fn ($url) => str_ends_with($url, '/my-guides/'.$guide->readers()->first()->id.'/appearance')));
     }
 
     public function test_the_owner_reads_any_guide_in_its_default_and_with_no_controls(): void
@@ -228,7 +228,7 @@ class ReaderDashboardTest extends TestCase
         $guide->update(['default_palette' => Palette::GRAPHITE]);
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->get('/guia/'.$guide->link_token)
+        $this->actingAs($owner)->get('/guide/'.$guide->link_token)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('appearance.--guide-ground', Palette::GRAPHITE->colours()['ground'])

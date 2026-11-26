@@ -17,7 +17,6 @@ import SearchField from '@/components/common/SearchField.vue'
 import ReaderGuidesDialog from '@/components/editor/ReaderGuidesDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // Paginated: [{ email, name, has_account, guides_count, last_assigned_at, guides: [...] }]
@@ -28,8 +27,6 @@ const props = defineProps({
     // { search, access }, each null for none; access is `account` or `pending`.
     filters: { type: Object, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const columns = computed(() => [
     { key: 'reader', label: trans('editor.reader_directory.columns.reader') },
@@ -52,7 +49,7 @@ const query = (overrides = {}) => {
 }
 
 // A new filter starts at its first page.
-const filterBy = access => router.get(editorRoute('readers.directory'), query({ access, page: undefined }), { preserveScroll: true })
+const filterBy = access => router.get(route('editor.readers.directory'), query({ access, page: undefined }), { preserveScroll: true })
 
 // When the owner asks — Enter or the button — from the first page; the state is kept so the box keeps its focus.
 const searchTerm = ref(props.filters.search ?? '')
@@ -60,10 +57,10 @@ const searchTerm = ref(props.filters.search ?? '')
 const searchFor = term => {
     if (term === (props.filters.search ?? '')) return
 
-    router.get(editorRoute('readers.directory'), query({ search: term, page: undefined }), { preserveState: true, preserveScroll: true })
+    router.get(route('editor.readers.directory'), query({ search: term, page: undefined }), { preserveState: true, preserveScroll: true })
 }
 
-const goToPage = page => router.get(editorRoute('readers.directory'), query({ page }), { preserveState: true, preserveScroll: true })
+const goToPage = page => router.get(route('editor.readers.directory'), query({ page }), { preserveState: true, preserveScroll: true })
 
 const filtered = computed(() => Boolean(props.filters.search || props.filters.access))
 </script>

@@ -20,7 +20,6 @@ import Price from '@/components/landing/Price.vue'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     price: { type: String, required: true },
@@ -29,11 +28,9 @@ const props = defineProps({
     stepMax: { type: Number, required: true },
 })
 
-const editorRoute = useEditorRoute()
-
 const form = useForm({ price: props.price, price_note: props.priceNote ?? '', step_min_minutes: props.stepMin, step_max_minutes: props.stepMax })
 
-const submit = () => form.put(editorRoute('settings.update'), { preserveScroll: true })
+const submit = () => form.put(route('editor.settings.update'), { preserveScroll: true })
 </script>
 
 <template>

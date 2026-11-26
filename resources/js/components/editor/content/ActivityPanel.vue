@@ -47,13 +47,13 @@ const edit = () => {
     open.value = true
 }
 
-const save = () => form.put(content.activityRoute('update', props.node, props.row.id), {
+const save = () => form.put(route('editor.activities.update', { guide: content.guideId, node: props.node, id: props.row.id }), {
     preserveScroll: true,
     onSuccess: () => { editing.value = false },
 })
 
 const removing = ref(false)
-const remove = () => router.delete(content.activityRoute('destroy', props.node, props.row.id), {
+const remove = () => router.delete(route('editor.activities.destroy', { guide: content.guideId, node: props.node, id: props.row.id }), {
     preserveScroll: true,
     onFinish: () => { removing.value = false },
 })

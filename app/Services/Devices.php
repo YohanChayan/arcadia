@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Device;
 use App\Models\Membership;
 use App\Models\User;
-use App\Services\Site\Site;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,8 +24,6 @@ class Devices
 {
     public const REPLACE_EVERY_DAYS = 30;
 
-    public function __construct(private readonly Site $site) {}
-
     public function membership(User $user): ?Membership
     {
         return $user->membership()->first();
@@ -35,7 +32,7 @@ class Devices
     /** The limit an account has when its membership sets none. */
     public function siteLimit(): int
     {
-        return $this->site->deviceLimit();
+        return config('site.device_limit');
     }
 
     /** The account's own limit, else the site's. */

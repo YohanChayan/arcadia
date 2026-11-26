@@ -12,8 +12,8 @@ use Illuminate\Validation\Rule;
 /**
  * A guide's description, for store and update alike.
  *
- * Category and topics must be this editor's language's own: the locale is the URL's
- * (`/es/editor` sets Spanish), so a Spanish guide can only be filed under Spanish terms. Goals are
+ * Category, topics and phrases must be in the guide's language — its own on update, the UI
+ * language on create — so a Spanish guide can only be filed under Spanish terms. Goals are
  * the guide's own lines of text, written here (ADR 0020).
  */
 class GuideRequest extends FormRequest
@@ -25,7 +25,7 @@ class GuideRequest extends FormRequest
 
     public function rules(): array
     {
-        $locale = app()->getLocale();
+        $locale = $this->route('guide')?->locale ?? app()->getLocale();
 
         return [
             'title' => ['required', 'string', 'max:160'],

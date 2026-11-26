@@ -13,7 +13,6 @@ import { TriangleAlert } from '@lucide/vue'
 import AppearancePicker from '@/components/AppearancePicker.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -24,7 +23,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-const editorRoute = useEditorRoute()
 
 const palette = ref('arcadia')
 const accent = ref('teal')
@@ -41,7 +39,7 @@ watch(() => props.target, target => {
     confirming.value = false
 })
 
-const previewUrl = computed(() => editorRoute('preview', {
+const previewUrl = computed(() => route('editor.preview', {
     guide: props.guide.id,
     ...(reader.value ? { reader: reader.value.id } : {}),
     palette: palette.value,
@@ -55,8 +53,8 @@ const save = () => {
     }
 
     const url = reader.value
-        ? editorRoute('appearance.reader', { guide: props.guide.id, reader: reader.value.id })
-        : editorRoute('appearance.guide', { guide: props.guide.id })
+        ? route('editor.appearance.reader', { guide: props.guide.id, reader: reader.value.id })
+        : route('editor.appearance.guide', { guide: props.guide.id })
 
     saving.value = true
     router.put(url, { palette: palette.value, accent: accent.value, overwrite: confirming.value }, {

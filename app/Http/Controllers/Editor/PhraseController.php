@@ -10,14 +10,14 @@ use Illuminate\Http\RedirectResponse;
  * This language's motivation phrases, added, changed and deleted here. They are listed in the
  * vocabulary screen's phrases tab; a guide chooses its own in its form.
  *
- * Another language's phrase is a 404 here, whatever id is in the URL, as every editor screen is.
+ * A phrase of a language not being edited is a 404 here, whatever id is in the URL.
  */
 class PhraseController
 {
     /** The phrases are a tab of the vocabulary screen; this address opens it. */
     public function index(): RedirectResponse
     {
-        return to_route(app()->getLocale().'.editor.vocabulary.index', ['tab' => 'phrases']);
+        return to_route('editor.vocabulary.index', ['tab' => 'phrases']);
     }
 
     public function store(PhraseRequest $request): RedirectResponse

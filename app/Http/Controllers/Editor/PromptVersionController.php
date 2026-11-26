@@ -17,7 +17,7 @@ class PromptVersionController
     {
         $version = $draft->handle($template);
 
-        return to_route(app()->getLocale().'.editor.prompts.show', [$template, 'version' => $version->number])
+        return to_route('editor.prompts.show', [$template, 'version' => $version->number])
             ->with('success', __('editor.prompts.flash.versioned', ['number' => $version->number]));
     }
 

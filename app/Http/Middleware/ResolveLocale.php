@@ -2,23 +2,22 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Site\Site;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The language of a request no route group has set one for — `/`, Fortify's sign-in, a 404:
- * the one this browser last used here, else Spanish (`Site::localeFor()`). Never the
- * account's or the browser's. The route groups then set the page's language from the URL.
+ * The screens' language, on every request: the one this browser chose here, else Spanish
+ * (`config('site.locales')`). Never the account's or the browser's. A guide's link then speaks the
+ * guide's own (`GuidePageController`).
  */
 class ResolveLocale
 {
-    public function __construct(private readonly Site $site) {}
-
     public function handle(Request $request, Closure $next): Response
     {
-        app()->setLocale($this->site->localeFor(session('locale')));
+        $chosen = session('locale');
+
+        app()->setLocale(in_array($chosen, config('site.locales'), true) ? $chosen : config('site.default_locale'));
 
         return $next($request);
     }

@@ -48,7 +48,7 @@ watch(() => props.item, item => {
     form.clearErrors()
 })
 
-const submit = () => form.put(content.route('fix', props.item.key), {
+const submit = () => form.put(route('editor.items.fix', { guide: content.guideId, key: props.item.key }), {
     preserveScroll: true,
     onSuccess: () => emit('close'),
 })

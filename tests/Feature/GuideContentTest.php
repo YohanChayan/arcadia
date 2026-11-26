@@ -38,7 +38,7 @@ class GuideContentTest extends TestCase
 
     private function url(string $path = ''): string
     {
-        return "/es/editor/guides/{$this->guide->id}/content{$path}";
+        return "/editor/guides/{$this->guide->id}/content{$path}";
     }
 
     private function stage(string $title = 'Etapa 1'): Stage
@@ -184,10 +184,10 @@ class GuideContentTest extends TestCase
     public function test_a_released_lines_clip_is_set_with_fix_everywhere(): void
     {
         $item = $this->item($this->card($this->stage()));
-        $this->post("/es/editor/guides/{$this->guide->id}/versions/release");
-        $this->post("/es/editor/guides/{$this->guide->id}/versions");
+        $this->post("/editor/guides/{$this->guide->id}/versions/release");
+        $this->post("/editor/guides/{$this->guide->id}/versions");
 
-        $this->put("/es/editor/guides/{$this->guide->id}/items/{$item->key}/fix", [
+        $this->put("/editor/guides/{$this->guide->id}/items/{$item->key}/fix", [
             'title' => 'Intro', 'url' => 'https://www.youtube.com/watch?v=abc', 'is_available' => true,
             'clip_start' => '10:34', 'clip_evidence' => 'Chapter "10:34 Tablas dinámicas"',
         ])->assertSessionHasNoErrors();
@@ -260,11 +260,13 @@ class GuideContentTest extends TestCase
         $this->assertSame(0, $otherStage->cards()->count());
     }
 
-    public function test_another_languages_guide_is_out_of_reach(): void
+    public function test_the_other_languages_guide_is_edited_by_its_id(): void
     {
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel for work', 'level' => Level::BASIC]);
 
-        $this->get("/es/editor/guides/{$english->id}/content")->assertNotFound();
-        $this->post("/es/editor/guides/{$english->id}/content/stages", ['title' => 'x'])->assertNotFound();
+        $this->get("/editor/guides/{$english->id}/content")->assertOk();
+        $this->post("/editor/guides/{$english->id}/content/stages", ['title' => 'Basics'])->assertSessionHasNoErrors();
+
+        $this->assertSame('Basics', $english->latestVersion()->stages()->sole()->title);
     }
 }

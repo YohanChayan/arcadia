@@ -46,12 +46,12 @@ class GuideEnrollmentTest extends TestCase
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     private function editor(string $path = ''): string
     {
-        return "/es/editor/guides/{$this->guide->id}".$path;
+        return "/editor/guides/{$this->guide->id}".$path;
     }
 
     public function test_a_guide_starts_closed_and_the_owner_opens_and_closes_it(): void
@@ -92,8 +92,8 @@ class GuideEnrollmentTest extends TestCase
         Queue::fake();
         $this->guide->update(['open_for_enrollment' => true]);
 
-        $this->actingAs($this->bob)->post($this->link().'/acceso', ['message' => "Hola\nquiero inscribirme"])->assertRedirect();
-        $this->post($this->link().'/acceso')->assertRedirect();
+        $this->actingAs($this->bob)->post($this->link().'/access', ['message' => "Hola\nquiero inscribirme"])->assertRedirect();
+        $this->post($this->link().'/access')->assertRedirect();
 
         Queue::assertPushed(SendAccessRequestNotificationJob::class, 1);
 
@@ -102,7 +102,7 @@ class GuideEnrollmentTest extends TestCase
         $mail->assertSeeInHtml('Excel para el trabajo');
         $mail->assertSeeInHtml('mailto:bob@gmail.com');
         $mail->assertSeeInHtml('quiero inscribirme');
-        $mail->assertSeeInHtml("/es/editor/guides/{$this->guide->id}/readers");
+        $mail->assertSeeInHtml("/editor/guides/{$this->guide->id}/readers");
     }
 
     public function test_the_job_sends_the_mail_to_the_owners_address(): void
@@ -120,7 +120,7 @@ class GuideEnrollmentTest extends TestCase
     {
         $this->guide->update(['open_for_enrollment' => true]);
 
-        $this->actingAs($this->bob)->post($this->link().'/acceso', ['message' => str_repeat('a', AccessRequest::MAX_MESSAGE + 1)])
+        $this->actingAs($this->bob)->post($this->link().'/access', ['message' => str_repeat('a', AccessRequest::MAX_MESSAGE + 1)])
             ->assertSessionHasErrors('message');
 
         $this->assertSame(0, AccessRequest::count());
@@ -133,7 +133,7 @@ class GuideEnrollmentTest extends TestCase
 
         $this->actingAs($this->bob)->get($this->link())
             ->assertInertia(fn ($page) => $page->where('state', 'removed')->where('accessUrl', null));
-        $this->post($this->link().'/acceso')->assertForbidden();
+        $this->post($this->link().'/access')->assertForbidden();
 
         $this->assertSame(0, AccessRequest::count());
     }
@@ -199,20 +199,22 @@ class GuideEnrollmentTest extends TestCase
         $this->guide->accessRequests()->create(['user_id' => $carla->id])->decide(AccessRequestStatus::DECLINED, $this->owner);
         $english->accessRequests()->create(['user_id' => $this->bob->id]);
 
-        $this->actingAs($this->owner)->get('/es/editor')
+        $this->actingAs($this->owner)->get('/editor')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('stats.enrollments.pending', 1));
     }
 
-    public function test_another_languages_request_is_not_this_editors(): void
+    public function test_the_other_languages_guide_takes_its_requests_and_enrollment_by_its_id(): void
     {
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel at work', 'level' => Level::BASIC]);
         $request = $english->accessRequests()->create(['user_id' => $this->bob->id]);
 
         $this->actingAs($this->owner)
-            ->put("/es/editor/guides/{$english->id}/access-requests/{$request->id}/note", ['owner_note' => 'x'])
-            ->assertNotFound();
-        $this->put("/es/editor/guides/{$english->id}/enrollment", ['open' => true])->assertNotFound();
-        $this->put("/es/editor/guides/{$english->id}/catalogue", ['listed' => false])->assertNotFound();
+            ->put("/editor/guides/{$english->id}/access-requests/{$request->id}/note", ['owner_note' => 'Paid'])
+            ->assertRedirect();
+        $this->put("/editor/guides/{$english->id}/enrollment", ['open' => true])->assertRedirect();
+
+        $this->assertSame('Paid', $request->fresh()->owner_note);
+        $this->assertTrue($english->fresh()->open_for_enrollment);
     }
 }

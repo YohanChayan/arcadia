@@ -38,10 +38,10 @@ class InquiryTest extends TestCase
         return $reader;
     }
 
-    private function ask(array $fields = [], string $path = '/pedir')
+    private function ask(array $fields = [])
     {
-        // Sent from the landing page in the request's own language.
-        return $this->from($path === '/ask' ? '/en' : '/es')->post($path, [
+        // Sent from the landing page, in the language its screens speak.
+        return $this->from('/')->post('/ask', [
             'topic' => 'Excel para mi entrevista',
             'contact' => '0414-123 4567',
             ...$fields,
@@ -60,7 +60,7 @@ class InquiryTest extends TestCase
     {
         Mail::fake();
 
-        $this->ask()->assertRedirect('/es')->assertSessionHasNoErrors();
+        $this->ask()->assertRedirect('/')->assertSessionHasNoErrors();
 
         $inquiry = Inquiry::sole();
         $this->assertSame('es', $inquiry->locale);
@@ -72,7 +72,8 @@ class InquiryTest extends TestCase
         Mail::assertSent(InquiryReceivedMail::class, fn ($mail) => $mail->hasTo(config('mail.business_address'))
             && $mail->inquiry->is($inquiry));
 
-        $this->ask(['contact' => 'ana@example.com'], '/ask')->assertSessionHasNoErrors();
+        $this->put('/language', ['locale' => 'en']);
+        $this->ask(['contact' => 'ana@example.com'])->assertSessionHasNoErrors();
         $this->assertSame('en', Inquiry::latest('id')->first()->locale);
     }
 
@@ -137,7 +138,7 @@ class InquiryTest extends TestCase
 
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('550 too many emails per second'));
 
-        $this->ask()->assertRedirect('/es');
+        $this->ask()->assertRedirect('/');
 
         $this->assertSame(1, Inquiry::count());
     }
@@ -154,12 +155,13 @@ class InquiryTest extends TestCase
         $this->assertSame(5, Inquiry::count());
     }
 
-    public function test_a_request_takes_the_language_of_the_path_it_was_sent_to(): void
+    public function test_a_request_takes_the_language_its_screens_speak(): void
     {
         Queue::fake();
 
-        $this->ask(['topic' => 'Excel'], '/pedir')->assertRedirect('/es');
-        $this->ask(['topic' => 'Excel'], '/ask')->assertRedirect('/en');
+        $this->ask(['topic' => 'Excel'])->assertRedirect('/');
+        $this->put('/language', ['locale' => 'en']);
+        $this->ask(['topic' => 'Excel'])->assertRedirect('/');
 
         $this->assertSame(['es', 'en'], Inquiry::query()->orderBy('id')->pluck('locale')->all());
     }
@@ -173,7 +175,7 @@ class InquiryTest extends TestCase
         Inquiry::create(['locale' => 'es', 'topic' => 'Excel', 'contact' => '0414 123 4567'])->forceFill(['created_at' => now()->addMinute()])->save();
         Inquiry::create(['locale' => 'en', 'topic' => 'English', 'contact' => 'bob@example.com']);
 
-        $this->get('/es/editor/requests')
+        $this->get('/editor/requests')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('editor/inquiries/Index')
@@ -194,7 +196,7 @@ class InquiryTest extends TestCase
         Inquiry::create(['locale' => 'es', 'topic' => 'Excel avanzado', 'contact' => 'eva@example.com']);
         Guide::create(['locale' => 'es', 'title' => 'Excel', 'level' => Level::BASIC])->forceFill(['inquiry_id' => $excel->id])->save();
 
-        $topics = fn (array $query) => collect($this->get('/es/editor/requests?'.http_build_query($query))
+        $topics = fn (array $query) => collect($this->get('/editor/requests?'.http_build_query($query))
             ->assertOk()->viewData('page')['props']['inquiries']['data'])->pluck('topic')->sort()->values()->all();
 
         $this->assertSame(['Excel'], $topics(['stage' => 'guide']));
@@ -208,7 +210,7 @@ class InquiryTest extends TestCase
         $this->assertCount(3, $topics(['stage' => 'read', 'kind' => 'fax']));
 
         // The counts follow the search, never the stage chosen.
-        $this->get('/es/editor/requests?stage=guide&search=excel')
+        $this->get('/editor/requests?stage=guide&search=excel')
             ->assertInertia(fn ($page) => $page
                 ->where('filters', ['stage' => 'guide', 'kind' => null, 'search' => 'excel'])
                 ->where('stageCounts', ['pending' => 1, 'guide' => 1]));
@@ -222,7 +224,7 @@ class InquiryTest extends TestCase
 
         $this->signInAsOwner();
 
-        $this->get('/es/editor/requests')
+        $this->get('/editor/requests')
             ->assertInertia(fn ($page) => $page
                 ->where('inquiries.data.0.name', 'María')
                 ->where('inquiries.data.0.account_email', 'maria@gmail.com')
@@ -232,7 +234,7 @@ class InquiryTest extends TestCase
         Inquiry::query()->delete();
         Inquiry::create(['locale' => 'es', 'topic' => 'Excel', 'contact' => 'ana@example.com', 'name' => 'Ana']);
 
-        $this->get('/es/editor/requests')
+        $this->get('/editor/requests')
             ->assertInertia(fn ($page) => $page
                 ->where('inquiries.data.0.name', 'Ana')
                 ->where('inquiries.data.0.account_email', null)
@@ -268,7 +270,7 @@ class InquiryTest extends TestCase
         Mail::fake();
         $this->signInAsOwner();
 
-        $this->post('/es/editor/requests', ['topic' => 'Excel avanzado', 'contact' => 'owner@gmail.com', 'name' => 'Yo'])
+        $this->post('/editor/requests', ['topic' => 'Excel avanzado', 'contact' => 'owner@gmail.com', 'name' => 'Yo'])
             ->assertRedirect()->assertSessionHasNoErrors();
 
         $inquiry = Inquiry::sole();
@@ -278,7 +280,7 @@ class InquiryTest extends TestCase
         // The owner wrote it: mailed to nobody.
         Mail::assertNothingSent();
 
-        $this->post('/es/editor/requests', ['topic' => '', 'contact' => 'x'])->assertSessionHasErrors(['topic', 'contact']);
+        $this->post('/editor/requests', ['topic' => '', 'contact' => 'x'])->assertSessionHasErrors(['topic', 'contact']);
     }
 
     public function test_only_the_owner_writes_a_request_in_the_editor(): void
@@ -286,7 +288,7 @@ class InquiryTest extends TestCase
         $this->signInAsReader();
 
         // A reader is never approved, so the editor's floor turns them away before `role:admin`.
-        $this->post('/es/editor/requests', ['topic' => 'Excel', 'contact' => 'ana@example.com'])->assertForbidden();
+        $this->post('/editor/requests', ['topic' => 'Excel', 'contact' => 'ana@example.com'])->assertForbidden();
         $this->assertSame(0, Inquiry::count());
     }
 
@@ -296,7 +298,7 @@ class InquiryTest extends TestCase
 
         $inquiry = Inquiry::create(['locale' => 'es', 'topic' => 'Excel', 'contact' => 'ana@example.com']);
 
-        $this->delete("/es/editor/requests/{$inquiry->id}")->assertRedirect();
+        $this->delete("/editor/requests/{$inquiry->id}")->assertRedirect();
         $this->assertSame(0, Inquiry::count());
     }
 
@@ -306,17 +308,17 @@ class InquiryTest extends TestCase
 
         $english = Inquiry::create(['locale' => 'en', 'topic' => 'English', 'contact' => 'bob@example.com']);
 
-        $this->put("/es/editor/requests/{$english->id}/read")->assertNotFound();
-        $this->delete("/es/editor/requests/{$english->id}")->assertNotFound();
+        $this->put("/editor/requests/{$english->id}/read")->assertNotFound();
+        $this->delete("/editor/requests/{$english->id}")->assertNotFound();
 
         $this->assertSame(1, Inquiry::count());
     }
 
     public function test_only_the_owner_reads_the_requests(): void
     {
-        $this->get('/es/editor/requests')->assertRedirect();
+        $this->get('/editor/requests')->assertRedirect();
 
         $this->actingAs(User::factory()->create(['approved_at' => now(), 'email_verified_at' => now()]));
-        $this->get('/es/editor/requests')->assertForbidden();
+        $this->get('/editor/requests')->assertForbidden();
     }
 }

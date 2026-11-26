@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Models\Device;
 use App\Models\User;
 use App\Services\Devices;
-use App\Services\Site\Site;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,7 +42,6 @@ class RecogniseDevice
 
     public function __construct(
         private readonly Devices $devices,
-        private readonly Site $site,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -60,7 +58,7 @@ class RecogniseDevice
 
         $user = $request->user();
 
-        if (! $user || ! $user->hasVerifiedEmail() || $this->site->roleOf($user)?->alias === 'admin') {
+        if (! $user || ! $user->hasVerifiedEmail() || $user->membershipRole()?->alias === 'admin') {
             return null;
         }
 
@@ -88,7 +86,7 @@ class RecogniseDevice
             $request->session()->put('url.intended', $request->fullUrl());
         }
 
-        return redirect($this->site->devicesPath());
+        return redirect(route('devices', absolute: false));
     }
 
     /** The account's device this request is, if it is one yet. */

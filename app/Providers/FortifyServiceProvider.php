@@ -8,7 +8,6 @@ use App\Http\Responses\PasskeySignedInResponse;
 use App\Http\Responses\SignedInResponse;
 use App\Http\Responses\VerifiedEmailResponse;
 use App\Models\User;
-use App\Services\Site\Site;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -53,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
         // What Arcadia gives a new account — a reader membership.
         Event::listen(Registered::class, function (Registered $event) {
             if ($event->user instanceof User) {
-                app(Site::class)->registered($event->user);
+                $event->user->joinAsReader();
             }
         });
 
@@ -80,14 +79,14 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            return app(Site::class)->admits($user) ? $user : null;
+            return $user->isAdmitted() ? $user : null;
         });
 
         // A passkey signs in without `authenticateUsing` (the package logs the user in itself),
         // so admission is asked again here: a passkey registered before a membership was removed
         // must not outlive it.
         Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user): bool => $user instanceof User
-            && app(Site::class)->admits($user));
+            && $user->isAdmitted());
     }
 
     /**
@@ -96,22 +95,26 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(function (Request $request) {
-            $site = app(Site::class);
-
-            return Inertia::render($site->loginPage(), [
+            return Inertia::render('auth/Login', [
                 'canResetPassword' => Features::enabled(Features::resetPasswords()),
                 'canRegister' => Features::enabled(Features::registration()),
                 'canUsePasskeys' => Features::enabled(Features::passkeys()),
                 'status' => $request->session()->get('status'),
-            ] + $site->loginProps());
+                'pageTitle' => __('auth.meta.title'),
+                // Unlinked, and for one person: nothing here for a search engine. A shared guide
+                // link sends a signed-out preview crawler here, so the shared preview props
+                // (`HandleInertiaRequests`) are its preview.
+                'noIndex' => true,
+                'canonicalUrl' => route('login'),
+            ]);
         });
 
         // The other account screens are Arcadia's own pages.
-        $screen = function (string $screen, array $props = []) {
-            [$page, $own] = app(Site::class)->authPage($screen);
-
-            return Inertia::render($page, $props + $own);
-        };
+        $screen = fn (string $screen, array $props = []) => Inertia::render(
+            ['register' => 'auth/Register', 'forgot-password' => 'auth/ForgotPassword',
+                'reset-password' => 'auth/ResetPassword', 'verify-email' => 'auth/VerifyEmail'][$screen],
+            $props + ['pageTitle' => __("auth.screens.{$screen}.title").' · Arcadia', 'noIndex' => true],
+        );
 
         Fortify::resetPasswordView(fn (Request $request) => $screen('reset-password', [
             'email' => $request->email,

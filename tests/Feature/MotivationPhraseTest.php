@@ -93,14 +93,14 @@ class MotivationPhraseTest extends TestCase
         Phrase::create(['locale' => 'es', 'moment' => PhraseMoment::DONE, 'text' => '¡Lo lograste, {name}!']);
         Phrase::create(['locale' => 'en', 'moment' => PhraseMoment::START, 'text' => 'Press play.']);
 
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page
                 ->where('welcome', 'Hola de nuevo, María.')
                 ->where('guides.0.phrase', 'Dale play.'));
 
         $this->reader->tick($this->item->key, true);
 
-        $this->get('/es/mis-guias')->assertInertia(fn ($page) => $page->where('guides.0.phrase', '¡Lo lograste, María!'));
+        $this->get('/my-guides')->assertInertia(fn ($page) => $page->where('guides.0.phrase', '¡Lo lograste, María!'));
     }
 
     public function test_a_guide_that_chose_its_phrases_draws_only_on_those(): void
@@ -110,21 +110,21 @@ class MotivationPhraseTest extends TestCase
         $this->guide->phrases()->attach($own);
 
         foreach (range(1, 5) as $visit) {
-            $this->actingAs($this->ana)->get('/es/mis-guias')
+            $this->actingAs($this->ana)->get('/my-guides')
                 ->assertInertia(fn ($page) => $page->where('guides.0.phrase', 'La de esta guía.'));
         }
     }
 
     public function test_with_no_phrase_for_the_moment_nothing_is_shown(): void
     {
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page->where('welcome', null)->where('guides.0.phrase', null));
     }
 
     public function test_the_guide_page_pops_up_a_phrase_once_per_guide_per_session(): void
     {
         Phrase::create(['locale' => 'es', 'moment' => PhraseMoment::START, 'text' => 'Dale play, {name}.']);
-        $url = "/guia/{$this->guide->link_token}";
+        $url = "/guide/{$this->guide->link_token}";
 
         $this->actingAs($this->ana)->get($url)->assertInertia(fn ($page) => $page->where('motivation', 'Dale play, María.'));
 
@@ -137,7 +137,7 @@ class MotivationPhraseTest extends TestCase
         $other->latestVersion()->release();
         $other->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id, 'name' => 'María']);
 
-        $this->get("/guia/{$other->link_token}")->assertInertia(fn ($page) => $page->where('motivation', 'Dale play, María.'));
+        $this->get("/guide/{$other->link_token}")->assertInertia(fn ($page) => $page->where('motivation', 'Dale play, María.'));
 
         // A new session, a new popup.
         $this->flushSession();
@@ -146,7 +146,7 @@ class MotivationPhraseTest extends TestCase
 
     public function test_the_guide_page_pops_up_nothing_for_the_owner_or_without_a_phrase(): void
     {
-        $url = "/guia/{$this->guide->link_token}";
+        $url = "/guide/{$this->guide->link_token}";
 
         // No phrase for the moment: nothing, and the next visit may still get one once there is.
         $this->actingAs($this->ana)->get($url)->assertInertia(fn ($page) => $page->where('motivation', null));
@@ -167,7 +167,7 @@ class MotivationPhraseTest extends TestCase
         Phrase::create(['locale' => 'en', 'moment' => PhraseMoment::STAGE_DONE, 'text' => 'Stage cleared.']);
         $this->guide->phrases()->attach($chosen);
 
-        $url = "/guia/{$this->guide->link_token}";
+        $url = "/guide/{$this->guide->link_token}";
 
         // Every phrase it may show, worded for the reader: the guide's choice, else its language's.
         $this->actingAs($this->ana)->get($url)->assertInertia(fn ($page) => $page
@@ -183,42 +183,42 @@ class MotivationPhraseTest extends TestCase
     {
         $this->signInAsOwner();
 
-        $this->post('/es/editor/phrases', ['moment' => 'start', 'text' => '  Arranca hoy.  '])->assertSessionHasNoErrors();
+        $this->post('/editor/phrases', ['moment' => 'start', 'text' => '  Arranca hoy.  '])->assertSessionHasNoErrors();
         $phrase = Phrase::sole();
         $this->assertSame(['es', 'Arranca hoy.'], [$phrase->locale, $phrase->text]);
 
-        $this->put("/es/editor/phrases/{$phrase->id}", ['moment' => 'progress', 'text' => 'Sigue así.']);
+        $this->put("/editor/phrases/{$phrase->id}", ['moment' => 'progress', 'text' => 'Sigue así.']);
         $this->assertSame(PhraseMoment::PROGRESS, $phrase->fresh()->moment);
 
-        $this->post('/es/editor/phrases', ['moment' => 'start', 'text' => str_repeat('x', Phrase::MAX_LENGTH + 1)])->assertSessionHasErrors('text');
-        $this->post('/es/editor/phrases', ['moment' => 'whenever', 'text' => 'x'])->assertSessionHasErrors('moment');
+        $this->post('/editor/phrases', ['moment' => 'start', 'text' => str_repeat('x', Phrase::MAX_LENGTH + 1)])->assertSessionHasErrors('text');
+        $this->post('/editor/phrases', ['moment' => 'whenever', 'text' => 'x'])->assertSessionHasErrors('moment');
 
         // A guide chooses it in its form; another language's phrase is refused.
         $english = Phrase::create(['locale' => 'en', 'moment' => PhraseMoment::START, 'text' => 'Go.']);
         $fields = ['title' => 'Excel', 'level' => 'basic', 'status' => 'published'];
-        $this->put("/es/editor/guides/{$this->guide->id}", [...$fields, 'phrase_ids' => [$english->id]])->assertSessionHasErrors('phrase_ids.0');
+        $this->put("/editor/guides/{$this->guide->id}", [...$fields, 'phrase_ids' => [$english->id]])->assertSessionHasErrors('phrase_ids.0');
 
         // The welcome greets every guide of a reader's at once, so no guide chooses it.
         $welcome = Phrase::create(['locale' => 'es', 'moment' => PhraseMoment::WELCOME, 'text' => 'Hola.']);
-        $this->put("/es/editor/guides/{$this->guide->id}", [...$fields, 'phrase_ids' => [$welcome->id]])->assertSessionHasErrors('phrase_ids.0');
-        $this->get("/es/editor/guides/{$this->guide->id}/edit")->assertInertia(fn ($page) => $page
+        $this->put("/editor/guides/{$this->guide->id}", [...$fields, 'phrase_ids' => [$welcome->id]])->assertSessionHasErrors('phrase_ids.0');
+        $this->get("/editor/guides/{$this->guide->id}/edit")->assertInertia(fn ($page) => $page
             ->where('phrases', fn ($phrases) => collect($phrases)->doesntContain('moment', 'welcome'))
             ->where('moments', fn ($moments) => collect($moments)->doesntContain('value', 'welcome')));
         $welcome->delete();
-        $this->put("/es/editor/guides/{$this->guide->id}", [...$fields, 'phrase_ids' => [$phrase->id]])->assertSessionHasNoErrors();
+        $this->put("/editor/guides/{$this->guide->id}", [...$fields, 'phrase_ids' => [$phrase->id]])->assertSessionHasNoErrors();
         $this->assertSame([$phrase->id], $this->guide->phrases()->pluck('guide_phrases.id')->all());
 
         // Listed in the vocabulary screen's phrases tab, which the old address opens.
-        $this->get('/es/editor/phrases')->assertRedirect('/es/editor/vocabulary?tab=phrases');
-        $this->get('/es/editor/vocabulary')->assertInertia(fn ($page) => $page
+        $this->get('/editor/phrases')->assertRedirect('/editor/vocabulary?tab=phrases');
+        $this->get('/editor/vocabulary')->assertInertia(fn ($page) => $page
             ->component('editor/vocabulary/Index')
             ->has('phrases', 1)
             ->where('phrases.0.guides_count', 1));
 
         // Not this editor's language: not found.
-        $this->delete("/es/editor/phrases/{$english->id}")->assertNotFound();
+        $this->delete("/editor/phrases/{$english->id}")->assertNotFound();
 
-        $this->delete("/es/editor/phrases/{$phrase->id}")->assertRedirect();
+        $this->delete("/editor/phrases/{$phrase->id}")->assertRedirect();
         $this->assertSame(0, $this->guide->phrases()->count());
     }
 }

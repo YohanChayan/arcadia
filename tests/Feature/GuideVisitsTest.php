@@ -37,7 +37,7 @@ class GuideVisitsTest extends TestCase
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     private function visits(): int
@@ -72,7 +72,7 @@ class GuideVisitsTest extends TestCase
 
         $this->actingAs($reader)->get($this->link())->assertOk();
         $this->actingAs($this->owner)->get($this->link())->assertOk();
-        $this->actingAs($this->owner)->get("/es/editor/guides/{$this->guide->id}/presentation")->assertOk();
+        $this->actingAs($this->owner)->get("/editor/guides/{$this->guide->id}/presentation")->assertOk();
         auth()->logout();
         $this->flushSession();
         $this->withHeader('User-Agent', 'WhatsApp/2.23.20.0 A')->get($this->link())->assertOk();
@@ -105,7 +105,7 @@ class GuideVisitsTest extends TestCase
         // A closed guide nobody visited is left out.
         Guide::create(['locale' => 'es', 'title' => 'Canva', 'level' => Level::BASIC]);
 
-        $this->actingAs($this->owner)->get('/es/editor')
+        $this->actingAs($this->owner)->get('/editor')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('window', '30')
@@ -115,7 +115,7 @@ class GuideVisitsTest extends TestCase
                 ->where('presentations.0.requests', 1)
                 ->where('presentations.0.enrollments', 1));
 
-        $this->get('/es/editor?window=all')
+        $this->get('/editor?window=all')
             ->assertInertia(fn ($page) => $page
                 ->where('window', 'all')
                 ->where('presentations.0.visits', 8)
@@ -133,20 +133,20 @@ class GuideVisitsTest extends TestCase
         $ana = User::factory()->withRole(Role::ALIAS_READER)->create();
         $this->guide->accessRequests()->create(['user_id' => $ana->id])->decide(AccessRequestStatus::APPROVED, $this->owner);
 
-        $this->actingAs($this->owner)->get('/es/editor/guides')
+        $this->actingAs($this->owner)->get('/editor/guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('guides.data', fn ($guides) => collect($guides)->firstWhere('id', $this->guide->id)['presentation'] === ['visits' => 2, 'requests' => 1, 'enrollments' => 1]
                     && collect($guides)->firstWhere('id', $other->id)['presentation'] === ['visits' => 9, 'requests' => 0, 'enrollments' => 0]));
 
         // The Presentation screen no longer carries them.
-        $this->get("/es/editor/guides/{$this->guide->id}/images")
+        $this->get("/editor/guides/{$this->guide->id}/images")
             ->assertInertia(fn ($page) => $page->missing('figures')->missing('window'));
     }
 
     public function test_the_privacy_note_says_what_is_counted(): void
     {
-        $this->get('/privacidad')->assertOk()->assertInertia(fn ($page) => $page->component('Privacy'));
+        $this->get('/privacy')->assertOk()->assertInertia(fn ($page) => $page->component('Privacy'));
 
         $this->assertStringContainsString('una vez por navegador y día', __('privacy.sections.visits.body', [], 'es'));
     }

@@ -27,42 +27,44 @@ class GuideSettingsTest extends TestCase
 
     public function test_a_guide_is_offered_at_three_dollars_by_default(): void
     {
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('price', '$3'));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('price', '$3'));
     }
 
     public function test_the_owner_sets_this_hosts_price_and_its_landing_page_shows_it(): void
     {
         $this->signInAsOwner();
 
-        $this->get('/es/editor/settings')
+        $this->get('/editor/settings')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('editor/settings/Edit')->where('price', '3.00'));
 
-        $this->put('/es/editor/settings', ['price' => '2.5'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->put('/editor/settings', ['price' => '2.5'])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('price', '$2.50'));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('price', '$2.50'));
 
         // The other host keeps its own.
-        $this->get('/en')->assertInertia(fn ($page) => $page->where('price', '$3'));
+        $this->withSession(['locale' => 'en'])->get('/')->assertInertia(fn ($page) => $page->where('price', '$3'));
     }
 
     public function test_a_short_note_shows_beside_the_price_and_blank_clears_it(): void
     {
         $this->signInAsOwner();
 
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('priceNote', null));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('priceNote', null));
 
-        $this->put('/es/editor/settings', ['price' => '3', 'price_note' => ' BCV '])->assertSessionHasNoErrors();
+        $this->put('/editor/settings', ['price' => '3', 'price_note' => ' BCV '])->assertSessionHasNoErrors();
 
-        $this->get('/es/editor/settings')->assertInertia(fn ($page) => $page->where('priceNote', 'BCV'));
-        $this->get('/es')->assertInertia(fn ($page) => $page->where('price', '$3')->where('priceNote', 'BCV'));
-        // Per host, like the price.
-        $this->get('/en')->assertInertia(fn ($page) => $page->where('priceNote', null));
+        $this->get('/editor/settings')->assertInertia(fn ($page) => $page->where('priceNote', 'BCV'));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('price', '$3')->where('priceNote', 'BCV'));
 
-        $this->put('/es/editor/settings', ['price' => '3', 'price_note' => '']);
+        $this->put('/editor/settings', ['price' => '3', 'price_note' => '']);
         $this->assertNull(Setting::forLocale('es')->price_note);
 
-        $this->put('/es/editor/settings', ['price' => '3', 'price_note' => str_repeat('x', 25)])
+        // Per language, like the price.
+        $this->put('/editor/settings', ['price' => '3', 'price_note' => 'BCV']);
+        $this->withSession(['locale' => 'en'])->get('/')->assertInertia(fn ($page) => $page->where('priceNote', null));
+
+        $this->put('/editor/settings', ['price' => '3', 'price_note' => str_repeat('x', 25)])
             ->assertSessionHasErrors('price_note');
     }
 
@@ -70,19 +72,19 @@ class GuideSettingsTest extends TestCase
     {
         $this->signInAsOwner();
 
-        $this->get('/es/editor/settings')->assertInertia(fn ($page) => $page->where('stepMin', 4)->where('stepMax', 8));
+        $this->get('/editor/settings')->assertInertia(fn ($page) => $page->where('stepMin', 4)->where('stepMax', 8));
         $this->assertSame('4 a 8', Setting::forLocale('es')->stepLengthLabel());
 
-        $this->put('/es/editor/settings', ['price' => '3', 'step_min_minutes' => 3, 'step_max_minutes' => 6])->assertSessionHasNoErrors();
+        $this->put('/editor/settings', ['price' => '3', 'step_min_minutes' => 3, 'step_max_minutes' => 6])->assertSessionHasNoErrors();
         $this->assertSame('3 a 6', Setting::forLocale('es')->fresh()->stepLengthLabel());
 
         // A range runs forwards, and is saved whole.
-        $this->put('/es/editor/settings', ['price' => '3', 'step_min_minutes' => 8, 'step_max_minutes' => 4])->assertSessionHasErrors('step_max_minutes');
-        $this->put('/es/editor/settings', ['price' => '3', 'step_min_minutes' => 5])->assertSessionHasErrors('step_max_minutes');
-        $this->put('/es/editor/settings', ['price' => '3', 'step_min_minutes' => 0, 'step_max_minutes' => 4])->assertSessionHasErrors('step_min_minutes');
+        $this->put('/editor/settings', ['price' => '3', 'step_min_minutes' => 8, 'step_max_minutes' => 4])->assertSessionHasErrors('step_max_minutes');
+        $this->put('/editor/settings', ['price' => '3', 'step_min_minutes' => 5])->assertSessionHasErrors('step_max_minutes');
+        $this->put('/editor/settings', ['price' => '3', 'step_min_minutes' => 0, 'step_max_minutes' => 4])->assertSessionHasErrors('step_min_minutes');
 
         // Saving the price alone keeps it.
-        $this->put('/es/editor/settings', ['price' => '4'])->assertSessionHasNoErrors();
+        $this->put('/editor/settings', ['price' => '4'])->assertSessionHasNoErrors();
         $this->assertSame('3 a 6', Setting::forLocale('es')->fresh()->stepLengthLabel());
     }
 
@@ -91,7 +93,7 @@ class GuideSettingsTest extends TestCase
         $this->signInAsOwner();
 
         foreach (['tres', '-1', '1000', '2.555'] as $price) {
-            $this->put('/es/editor/settings', ['price' => $price])->assertSessionHasErrors('price');
+            $this->put('/editor/settings', ['price' => $price])->assertSessionHasErrors('price');
         }
 
         $this->assertSame(0, Setting::count());
@@ -102,19 +104,19 @@ class GuideSettingsTest extends TestCase
         $this->signInAsOwner();
 
         foreach (['', '0'] as $price) {
-            $this->put('/es/editor/settings', ['price' => $price, 'price_note' => 'BCV'])->assertSessionHasNoErrors();
+            $this->put('/editor/settings', ['price' => $price, 'price_note' => 'BCV'])->assertSessionHasNoErrors();
 
             $this->assertSame('0.00', Setting::forLocale('es')->price);
-            $this->get('/es')->assertInertia(fn ($page) => $page->where('price', null)->where('priceNote', null));
+            $this->get('/')->assertInertia(fn ($page) => $page->where('price', null)->where('priceNote', null));
         }
     }
 
     public function test_only_the_owner_sets_the_price(): void
     {
-        $this->put('/es/editor/settings', ['price' => '1'])->assertRedirect();
+        $this->put('/editor/settings', ['price' => '1'])->assertRedirect();
 
         $this->actingAs(User::factory()->create(['approved_at' => now(), 'email_verified_at' => now()]));
-        $this->put('/es/editor/settings', ['price' => '1'])->assertForbidden();
+        $this->put('/editor/settings', ['price' => '1'])->assertForbidden();
 
         $this->assertSame(0, Setting::count());
     }

@@ -14,7 +14,6 @@ import { Pencil, Trash2, ListTree, Link2, Users, Image as ImageIcon, Send } from
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -24,8 +23,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['toggle', 'link', 'publish', 'delete'])
-
-const editorRoute = useEditorRoute()
 
 // Nothing released and nothing in the draft: there is nothing to publish.
 const hasNoContent = computed(() => !props.guide.has_release && !props.guide.has_unreleased_content)
@@ -54,9 +51,9 @@ const presentation = computed(() => [
 ])
 
 const screens = computed(() => [
-    { key: 'content', href: editorRoute('content.show', { guide: props.guide.id }), icon: ListTree, label: trans('editor.content.action') },
-    { key: 'readers', href: editorRoute('readers.index', { guide: props.guide.id }), icon: Users, label: trans('editor.readers.action') },
-    { key: 'images', href: editorRoute('images.index', { guide: props.guide.id }), icon: ImageIcon, label: trans('editor.images.action') },
+    { key: 'content', href: route('editor.content.show', { guide: props.guide.id }), icon: ListTree, label: trans('editor.content.action') },
+    { key: 'readers', href: route('editor.readers.index', { guide: props.guide.id }), icon: Users, label: trans('editor.readers.action') },
+    { key: 'images', href: route('editor.images.index', { guide: props.guide.id }), icon: ImageIcon, label: trans('editor.images.action') },
 ])
 
 const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -70,7 +67,7 @@ const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'nu
                       :aria-label="$t('editor.guides.bulk.select_guide', { title: guide.title })" />
 
             <!-- The cover, small; it leads to the guide's images, as the card's did. -->
-            <Link :href="editorRoute('images.index', { guide: guide.id })"
+            <Link :href="route('editor.images.index', { guide: guide.id })"
                   class="relative grid aspect-[1200/630] w-28 shrink-0 place-items-center overflow-hidden rounded-md border border-rule bg-raised text-ink-4 no-underline sm:w-36"
                   :aria-label="$t('editor.images.action')" :title="$t('editor.images.action')">
                 <img v-if="guide.cover" :src="guide.cover" alt="" width="1200" height="630" loading="lazy" class="absolute inset-0 size-full object-cover">
@@ -84,7 +81,7 @@ const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'nu
                         {{ guide.category?.name ?? '—' }} · {{ levelLabel }}
                     </p>
                 </div>
-                <Link :href="editorRoute('content.show', { guide: guide.id })" :title="guide.title"
+                <Link :href="route('editor.content.show', { guide: guide.id })" :title="guide.title"
                       class="mt-1 line-clamp-2 font-display text-sm font-semibold leading-snug text-ink no-underline hover:underline">
                     {{ guide.title }}
                 </Link>
@@ -134,7 +131,7 @@ const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'nu
                     <Send :size="16" aria-hidden="true" />
                 </Button>
             </span>
-            <Link :href="editorRoute('guides.edit', guide.id)"
+            <Link :href="route('editor.guides.edit', guide.id)"
                   :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })" class="no-underline"
                   :aria-label="$t('editor.guides.edit')" :title="$t('editor.guides.edit')">
                 <Pencil :size="14" aria-hidden="true" />

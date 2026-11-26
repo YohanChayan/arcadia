@@ -7,7 +7,6 @@ use App\Enums\Palette;
 use App\Models\Guide;
 use App\Services\Appearance;
 use App\Services\GuidePresenter;
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,10 +21,8 @@ use Inertia\Response;
  */
 class PreviewController
 {
-    public function __invoke(Request $request, Guide $guide, GuidePresenter $presenter, Site $site): Response
+    public function __invoke(Request $request, Guide $guide, GuidePresenter $presenter): Response
     {
-        abort_unless($guide->locale === app()->getLocale(), 404);
-
         $version = $request->filled('version')
             ? $guide->versions()->where('number', $request->integer('version'))->firstOrFail()
             : $guide->latestVersion();
@@ -43,7 +40,7 @@ class PreviewController
             'appearance' => Appearance::tokens($palette, $accent),
             // As that reader is greeted, when the preview is theirs.
             'readerName' => $reader?->displayName(),
-            'privacyUrl' => $site->privacyPath(),
+            'privacyUrl' => route('privacy', absolute: false),
             'pageTitle' => $guide->title,
             'noIndex' => true,
         ]);

@@ -13,7 +13,6 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     templateId: { type: Number, required: true },
@@ -24,8 +23,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['done'])
-
-const editorRoute = useEditorRoute()
 
 const form = useForm({
     name: props.variable?.name ?? props.suggestedName,
@@ -41,9 +38,9 @@ const submit = () => {
     const options = { preserveScroll: true, onSuccess: () => emit('done') }
 
     if (props.variable) {
-        form.put(editorRoute('prompts.variables.update', { template: props.templateId, variable: props.variable.id }), options)
+        form.put(route('editor.prompts.variables.update', { template: props.templateId, variable: props.variable.id }), options)
     } else {
-        form.post(editorRoute('prompts.variables.store', { template: props.templateId }), options)
+        form.post(route('editor.prompts.variables.store', { template: props.templateId }), options)
     }
 }
 </script>

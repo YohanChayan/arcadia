@@ -4,7 +4,6 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import EditorTitle from '@/components/editor/EditorTitle.vue'
 import EditorBreadcrumb from '@/components/editor/EditorBreadcrumb.vue'
 import GuideForm from '@/components/editor/GuideForm.vue'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -21,7 +20,6 @@ const props = defineProps({
 // The values it was filled with, empty ones left out.
 const filledValues = () => Object.entries(props.provenance?.values ?? {}).filter(([, value]) => value !== '' && value !== null)
 
-const editorRoute = useEditorRoute()
 </script>
 
 <template>
@@ -41,7 +39,7 @@ const editorRoute = useEditorRoute()
                 {{ $t('editor.prompts.provenance.title') }}
             </h2>
             <p v-if="provenance" class="mt-1 mb-0 text-sm text-ink-3">
-                <Link :href="editorRoute('prompts.show', { template: provenance.template_id, version: provenance.number })" class="text-accent">
+                <Link :href="route('editor.prompts.show', { template: provenance.template_id, version: provenance.number })" class="text-accent">
                     {{ provenance.template }} · v{{ provenance.number }}
                 </Link>
                 <template v-if="provenance.inquiry">

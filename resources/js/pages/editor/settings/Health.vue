@@ -24,14 +24,11 @@ import SiteSettingsTabs from '@/components/editor/SiteSettingsTabs.vue'
 import DateRangeFilter from '@/components/editor/settings/DateRangeFilter.vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     health: { type: Object, required: true },
     visitors: { type: Object, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const LEVEL = {
     ok: { icon: CircleCheck, text: 'text-success', ring: 'border-rule' },
@@ -71,16 +68,16 @@ const act = (key, method, url, onDone = () => {}) => router.visit(url, {
 })
 
 const retrying = ref(null) // the job awaiting confirmation: { uuid, job }
-const retry = () => act('retry', 'post', editorRoute('settings.health.retry', retrying.value.uuid), () => { retrying.value = null })
+const retry = () => act('retry', 'post', route('editor.settings.health.retry', retrying.value.uuid), () => { retrying.value = null })
 
 const forgetting = ref(null)
-const forget = () => act('forget', 'delete', editorRoute('settings.health.forget', forgetting.value), () => { forgetting.value = null })
+const forget = () => act('forget', 'delete', route('editor.settings.health.forget', forgetting.value), () => { forgetting.value = null })
 
-const testMail = () => act('mail', 'post', editorRoute('settings.health.test-mail'))
+const testMail = () => act('mail', 'post', route('editor.settings.health.test-mail'))
 
 const flushing = ref(false)
 // Flushes what the list is showing: the `failed_*` filter travels with the request.
-const flush = () => router.delete(editorRoute('settings.health.flush'), {
+const flush = () => router.delete(route('editor.settings.health.flush'), {
     data: query(),
     preserveScroll: true,
     only: ['health', 'message'],

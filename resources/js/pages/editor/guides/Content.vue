@@ -5,7 +5,7 @@
  * draft the next one, its change log, and fix-everywhere for a dead line.
  *
  * Everything is edited in place. The context every block needs — whether the version can be
- * edited, the kind labels, the routes, moving and deleting — is provided here once, so the
+ * edited, the kind labels, the guide's id for its routes, moving and deleting — is provided here once, so the
  * blocks stay small. One delete confirmation serves the whole tree.
  *
  * A release ends on the guide's link, so the owner can share what they just released without
@@ -36,7 +36,6 @@ import FixDialog from '@/components/editor/content/FixDialog.vue'
 import ImportAnswerDialog from '@/components/editor/content/ImportAnswerDialog.vue'
 import PromptsDialog from '@/components/editor/content/PromptsDialog.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -59,8 +58,6 @@ const props = defineProps({
     choices: { type: Object, required: true },
 })
 
-const editorRoute = useEditorRoute()
-
 const pendingDelete = ref(null)
 const deleting = ref(false)
 
@@ -69,24 +66,6 @@ const editable = props.version.latest && !props.version.released
 
 // The AI's answer, brought into this draft — its content, or activities on what is there.
 const importing = ref(false)
-
-const guide = props.guide.id
-const route = (action, ...args) => {
-    switch (action) {
-        case 'fix': return editorRoute('items.fix', { guide, key: args[0] })
-        case 'changes': return editorRoute('versions.changes.store', { guide })
-        case 'change': return editorRoute('versions.changes.destroy', { guide, change: args[0] })
-        default: {
-            const [node, id = null, direction = null] = args
-            return editorRoute(`content.${action}`, {
-                guide,
-                node,
-                ...(id === null ? {} : { id }),
-                ...(direction === null ? {} : { direction }),
-            })
-        }
-    }
-}
 
 const fixing = ref(null)
 
@@ -97,16 +76,16 @@ provide('content', {
     kinds: props.kinds,
     linkKinds: props.linkKinds,
     stepLength: props.stepLength,
-    route,
-    activityRoute: (action, node, id) => editorRoute(`activities.${action}`, { guide, node, id }),
+    guideId: props.guide.id,
     label: (list, value) => props.kinds[list].find(option => option.value === value)?.label ?? value,
-    move: (node, row, direction) => router.post(route('move', node, row.id, direction), {}, { preserveScroll: true }),
+    move: (node, row, direction) => router.post(route('editor.content.move', { guide: props.guide.id, node, id: row.id, direction }), {}, { preserveScroll: true }),
     requestDelete: (node, row) => (pendingDelete.value = { node, row }),
 })
 
 const confirmDelete = () => {
     deleting.value = true
-    router.delete(route('destroy', pendingDelete.value.node, pendingDelete.value.row.id), {
+    const { node, row } = pendingDelete.value
+    router.delete(route('editor.content.destroy', { guide: props.guide.id, node, id: row.id }), {
         preserveScroll: true,
         onFinish: () => {
             deleting.value = false
@@ -118,7 +97,7 @@ const confirmDelete = () => {
 const addingSection = ref(false)
 const addingStage = ref(false)
 
-const showVersion = number => router.get(editorRoute('content.show', { guide }), { version: number })
+const showVersion = number => router.get(route('editor.content.show', { guide: props.guide.id }), { version: number })
 
 const releasing = ref(false)
 const confirmingRelease = ref(false)
@@ -127,7 +106,7 @@ const released = ref(null)
 const release = () => {
     releasing.value = true
     const number = props.version.number
-    router.post(editorRoute('versions.release', { guide }), {}, {
+    router.post(route('editor.versions.release', { guide: props.guide.id }), {}, {
         preserveScroll: true,
         onSuccess: () => (released.value = number),
         onFinish: () => {
@@ -136,14 +115,14 @@ const release = () => {
         },
     })
 }
-const draftNext = () => router.post(editorRoute('versions.store', { guide }))
+const draftNext = () => router.post(route('editor.versions.store', { guide: props.guide.id }))
 
 // A draft made by mistake, on top of a released version, is discarded; version 1 never is.
 const discarding = ref(false)
 const confirmingDiscard = ref(false)
 const discard = () => {
     discarding.value = true
-    router.delete(editorRoute('versions.destroy', { guide }), {
+    router.delete(route('editor.versions.destroy', { guide: props.guide.id }), {
         onFinish: () => {
             discarding.value = false
             confirmingDiscard.value = false
@@ -164,7 +143,7 @@ const openPrompts = () => {
 
 const recordResearch = payload => {
     researchError.value = ''
-    router.post(editorRoute('guides.prompt', { guide }), payload, {
+    router.post(route('editor.guides.prompt', { guide: props.guide.id }), payload, {
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => { researchRecorded.value = true },
@@ -184,7 +163,7 @@ const recordResearch = payload => {
         <PageHeader :title="guide.title" :eyebrow="$t('editor.content.title')">
             <template #actions>
                 <!-- A new tab, so the owner keeps their place in the editor. -->
-                <a :href="editorRoute('preview', { guide, version: version.number })" target="_blank" rel="noopener"
+                <a :href="route('editor.preview', { guide: guide.id, version: version.number })" target="_blank" rel="noopener"
                    :class="buttonVariants({ variant: 'outline', size: 'sm' })" class="no-underline">
                     <Eye :size="14" aria-hidden="true" />
                     {{ $t('editor.guides.preview') }}
@@ -219,7 +198,7 @@ const recordResearch = payload => {
                         </SelectItem>
                     </SelectContent>
                 </Select>
-                <Link v-if="versions.length > 1" :href="editorRoute('compare', { guide })" :class="buttonVariants({ variant: 'ghost', size: 'sm' })" class="no-underline">
+                <Link v-if="versions.length > 1" :href="route('editor.compare', { guide: guide.id })" :class="buttonVariants({ variant: 'ghost', size: 'sm' })" class="no-underline">
                     <GitCompare :size="14" aria-hidden="true" />
                     {{ $t('editor.compare.action') }}
                 </Link>
@@ -239,14 +218,14 @@ const recordResearch = payload => {
             </div>
         </div>
 
-        <PromptsDialog v-model:open="prompting" :guide-id="guide" :research="research" :activity-prompts="activityPrompts" :choices="choices"
+        <PromptsDialog v-model:open="prompting" :guide-id="guide.id" :research="research" :activity-prompts="activityPrompts" :choices="choices"
                        :research-recorded="researchRecorded" :research-error="researchError" @copied-research="recordResearch" />
-        <ImportAnswerDialog v-if="version.latest" v-model:open="importing" :guide-id="guide" :editable="editable" />
+        <ImportAnswerDialog v-if="version.latest" v-model:open="importing" :guide-id="guide.id" :editable="editable" />
 
         <p v-if="!version.latest" class="panel mb-6 flex flex-wrap items-center gap-2 p-4 text-sm text-ink-2">
             <History :size="16" class="shrink-0 text-accent" aria-hidden="true" />
             {{ $t('editor.versions.viewing_old') }}
-            <Link :href="editorRoute('content.show', { guide })" class="font-medium text-accent no-underline hover:underline">{{ $t('editor.versions.latest') }}</Link>
+            <Link :href="route('editor.content.show', { guide: guide.id })" class="font-medium text-accent no-underline hover:underline">{{ $t('editor.versions.latest') }}</Link>
         </p>
         <p v-else-if="version.released" class="panel mb-6 flex items-start gap-2 p-4 text-sm text-ink-2">
             <Lock :size="16" class="mt-0.5 shrink-0 text-accent" aria-hidden="true" />

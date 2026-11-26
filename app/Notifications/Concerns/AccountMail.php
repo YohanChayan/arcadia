@@ -3,7 +3,7 @@
 namespace App\Notifications\Concerns;
 
 use App\Enums\QueueName;
-use App\Services\Site\Site;
+use App\Mail\MailBrand;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
@@ -28,7 +28,7 @@ trait AccountMail
      */
     protected function accountMail(string $kind, string $url, array $replace = []): MailMessage
     {
-        $brand = app(Site::class)->mailBrand();
+        $brand = MailBrand::arcadia();
         $t = fn (string $key) => __("mail.account.{$kind}.{$key}", ['site' => $brand->name, ...$replace]);
 
         return (new MailMessage)

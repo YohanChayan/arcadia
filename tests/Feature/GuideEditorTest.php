@@ -42,7 +42,7 @@ class GuideEditorTest extends TestCase
         $this->guide('es', 'Excel para el trabajo')->latestVersion()->release();
         $this->guide('en', 'Excel for work');
 
-        $this->get('/es/editor/guides')
+        $this->get('/editor/guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('editor/guides/Index')
@@ -60,7 +60,7 @@ class GuideEditorTest extends TestCase
         $this->guide('es', 'Borrador');
         $this->guide('es', 'Publicada')->update(['status' => GuideStatus::PUBLISHED]);
 
-        $this->get('/es/editor/guides?status=published')
+        $this->get('/editor/guides?status=published')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('status', 'published')
@@ -69,7 +69,7 @@ class GuideEditorTest extends TestCase
                 ->where('statusCounts', ['draft' => 1, 'published' => 1]));
 
         // An unknown status is no filter at all.
-        $this->get('/es/editor/guides?status=archived')
+        $this->get('/editor/guides?status=archived')
             ->assertInertia(fn ($page) => $page->where('status', null)->where('guides.total', 2));
     }
 
@@ -80,7 +80,7 @@ class GuideEditorTest extends TestCase
         $this->guide('es', 'Correo sin estrés')->update(['category_id' => $category->id]);
         $this->guide('es', 'Fotografía')->update(['status' => GuideStatus::PUBLISHED]);
 
-        $this->get('/es/editor/guides?search=excel')
+        $this->get('/editor/guides?search=excel')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('search', 'excel')
@@ -88,11 +88,11 @@ class GuideEditorTest extends TestCase
                 ->where('guides.data.0.title', 'Excel para el trabajo')
                 ->where('statusCounts', ['draft' => 1]));
 
-        $this->get('/es/editor/guides?search=ofim')
+        $this->get('/editor/guides?search=ofim')
             ->assertInertia(fn ($page) => $page->where('guides.total', 1)->where('guides.data.0.title', 'Correo sin estrés'));
 
         // Blank is no search at all.
-        $this->get('/es/editor/guides?search=%20')
+        $this->get('/editor/guides?search=%20')
             ->assertInertia(fn ($page) => $page->where('search', null)->where('guides.total', 3));
     }
 
@@ -101,7 +101,7 @@ class GuideEditorTest extends TestCase
         $category = Category::create(['locale' => 'es', 'name' => 'Ofimática']);
         $topic = Topic::create(['locale' => 'es', 'name' => 'Fórmulas']);
 
-        $this->post('/es/editor/guides', [
+        $this->post('/editor/guides', [
             'title' => 'Excel para el trabajo',
             'level' => 'intermediate',
             'status' => 'draft',
@@ -109,7 +109,7 @@ class GuideEditorTest extends TestCase
             'topic_ids' => [$topic->id],
             // Its own words, one per line in the form: tidied, nothing to register first.
             'goals' => ['  Conseguir trabajo en ventas ', '', 'conseguir trabajo en ventas', 'Pasar la prueba de Excel'],
-        ])->assertRedirect(route('es.editor.guides.index'));
+        ])->assertRedirect(route('editor.guides.index'));
 
         $guide = Guide::sole();
         $this->assertSame('es', $guide->locale);
@@ -126,7 +126,7 @@ class GuideEditorTest extends TestCase
     {
         $englishTopic = Topic::create(['locale' => 'en', 'name' => 'Formulas']);
 
-        $this->post('/es/editor/guides', [
+        $this->post('/editor/guides', [
             'title' => 'Excel',
             'level' => 'basic',
             'status' => 'draft',
@@ -138,7 +138,7 @@ class GuideEditorTest extends TestCase
 
     public function test_a_guide_has_a_handful_of_goals_at_most(): void
     {
-        $this->post('/es/editor/guides', [
+        $this->post('/editor/guides', [
             'title' => 'Excel',
             'level' => 'basic',
             'status' => 'draft',
@@ -155,7 +155,7 @@ class GuideEditorTest extends TestCase
         $new = Topic::create(['locale' => 'es', 'name' => 'Tablas dinámicas']);
         $guide->topics()->attach($old);
 
-        $this->put("/es/editor/guides/{$guide->id}", [
+        $this->put("/editor/guides/{$guide->id}", [
             'title' => 'Excel avanzado',
             'level' => 'advanced',
             'status' => 'published',
@@ -168,20 +168,20 @@ class GuideEditorTest extends TestCase
         $this->assertSame([$new->id], $guide->topics->modelKeys());
     }
 
-    public function test_the_other_languages_guide_cannot_be_opened_or_changed_here(): void
+    public function test_the_other_languages_guide_is_opened_and_deleted_by_its_id(): void
     {
         $english = $this->guide('en', 'Excel for work');
 
-        $this->get("/es/editor/guides/{$english->id}/edit")->assertNotFound();
-        $this->delete("/es/editor/guides/{$english->id}")->assertNotFound();
-        $this->assertNotNull($english->fresh());
+        $this->get("/editor/guides/{$english->id}/edit")->assertOk();
+        $this->delete("/editor/guides/{$english->id}")->assertRedirect();
+        $this->assertNull($english->fresh());
     }
 
     public function test_deleting_a_guide_takes_its_versions_with_it(): void
     {
         $guide = $this->guide();
 
-        $this->delete("/es/editor/guides/{$guide->id}")->assertRedirect();
+        $this->delete("/editor/guides/{$guide->id}")->assertRedirect();
 
         $this->assertNull($guide->fresh());
         $this->assertDatabaseCount('guide_versions', 0);
@@ -189,15 +189,15 @@ class GuideEditorTest extends TestCase
 
     public function test_vocabulary_terms_are_added_renamed_and_deleted_in_this_language(): void
     {
-        $this->post('/es/editor/vocabulary/categories', ['name' => 'Ofimática'])->assertRedirect();
+        $this->post('/editor/vocabulary/categories', ['name' => 'Ofimática'])->assertRedirect();
 
         $category = Category::sole();
         $this->assertSame(['es', 'ofimatica'], [$category->locale, $category->slug]);
 
-        $this->put("/es/editor/vocabulary/categories/{$category->id}", ['name' => 'Oficina'])->assertRedirect();
+        $this->put("/editor/vocabulary/categories/{$category->id}", ['name' => 'Oficina'])->assertRedirect();
         $this->assertSame(['Oficina', 'oficina'], [$category->fresh()->name, $category->fresh()->slug]);
 
-        $this->delete("/es/editor/vocabulary/categories/{$category->id}")->assertRedirect();
+        $this->delete("/editor/vocabulary/categories/{$category->id}")->assertRedirect();
         $this->assertNull($category->fresh());
     }
 
@@ -207,17 +207,17 @@ class GuideEditorTest extends TestCase
         Category::create(['locale' => 'en', 'name' => 'Office']);
 
         // "excel" is the same slug as "Excel": refused.
-        $this->post('/es/editor/vocabulary/categories', ['name' => 'excel'])->assertSessionHasErrors('slug');
+        $this->post('/editor/vocabulary/categories', ['name' => 'excel'])->assertSessionHasErrors('slug');
 
         // The English list's "Office" does not block a Spanish one.
-        $this->post('/es/editor/vocabulary/categories', ['name' => 'Office'])->assertSessionHasNoErrors();
+        $this->post('/editor/vocabulary/categories', ['name' => 'Office'])->assertSessionHasNoErrors();
     }
 
     public function test_an_unknown_vocabulary_is_not_a_route(): void
     {
-        $this->post('/es/editor/vocabulary/levels', ['name' => 'x'])->assertNotFound();
+        $this->post('/editor/vocabulary/levels', ['name' => 'x'])->assertNotFound();
         // Goals are written on the guide now (ADR 0020), not registered.
-        $this->post('/es/editor/vocabulary/goals', ['name' => 'x'])->assertNotFound();
+        $this->post('/editor/vocabulary/goals', ['name' => 'x'])->assertNotFound();
     }
 
     public function test_the_vocabulary_screen_counts_how_many_guides_use_each_term(): void
@@ -225,7 +225,7 @@ class GuideEditorTest extends TestCase
         $topic = Topic::create(['locale' => 'es', 'name' => 'Fórmulas']);
         $this->guide()->topics()->attach($topic);
 
-        $this->get('/es/editor/vocabulary')
+        $this->get('/editor/vocabulary')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('editor/vocabulary/Index')
@@ -241,7 +241,7 @@ class GuideEditorTest extends TestCase
         $this->guide('es', 'Ahorra un dólar al día');
         $this->guide('en', 'Excel at work');
 
-        $this->get('/es/editor/vocabulary')
+        $this->get('/editor/vocabulary')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('guides', 2)
@@ -258,7 +258,7 @@ class GuideEditorTest extends TestCase
         $stress = $this->guide('es', 'Calma el estrés');
         Queue::fake();
 
-        $this->post("/es/editor/vocabulary/categories/{$category->id}/guides", ['guide_ids' => [$walking->id, $stress->id]])
+        $this->post("/editor/vocabulary/categories/{$category->id}/guides", ['guide_ids' => [$walking->id, $stress->id]])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
 
@@ -273,16 +273,16 @@ class GuideEditorTest extends TestCase
         $guide = $this->guide('es', 'Recupera tu tiempo');
         $guide->update(['category_id' => $habits->id]);
 
-        $this->post("/es/editor/vocabulary/categories/{$health->id}/guides", ['guide_ids' => [$guide->id]])
+        $this->post("/editor/vocabulary/categories/{$health->id}/guides", ['guide_ids' => [$guide->id]])
             ->assertSessionHasErrors('guide_ids');
         $this->assertSame($habits->id, $guide->fresh()->category_id);
 
-        $this->post("/es/editor/vocabulary/categories/{$health->id}/guides", ['guide_ids' => [$guide->id], 'move' => true])
+        $this->post("/editor/vocabulary/categories/{$health->id}/guides", ['guide_ids' => [$guide->id], 'move' => true])
             ->assertSessionHasNoErrors();
         $this->assertSame($health->id, $guide->fresh()->category_id);
 
         // Filing it again where it already is is not a move.
-        $this->post("/es/editor/vocabulary/categories/{$health->id}/guides", ['guide_ids' => [$guide->id]])
+        $this->post("/editor/vocabulary/categories/{$health->id}/guides", ['guide_ids' => [$guide->id]])
             ->assertSessionHasNoErrors();
     }
 
@@ -292,9 +292,9 @@ class GuideEditorTest extends TestCase
         $english = Category::create(['locale' => 'en', 'name' => 'Office']);
         $englishGuide = $this->guide('en', 'Excel at work');
 
-        $this->post("/es/editor/vocabulary/categories/{$spanish->id}/guides", ['guide_ids' => [$englishGuide->id]])
+        $this->post("/editor/vocabulary/categories/{$spanish->id}/guides", ['guide_ids' => [$englishGuide->id]])
             ->assertSessionHasErrors('guide_ids.0');
-        $this->post("/es/editor/vocabulary/categories/{$english->id}/guides", ['guide_ids' => [$this->guide()->id]])
+        $this->post("/editor/vocabulary/categories/{$english->id}/guides", ['guide_ids' => [$this->guide()->id]])
             ->assertNotFound();
 
         $this->assertNull($englishGuide->fresh()->category_id);
@@ -308,27 +308,27 @@ class GuideEditorTest extends TestCase
         $other = Category::create(['locale' => 'es', 'name' => 'Ventas']);
 
         // Only from the category it is in.
-        $this->delete("/es/editor/vocabulary/categories/{$other->id}/guides/{$guide->id}")->assertNotFound();
+        $this->delete("/editor/vocabulary/categories/{$other->id}/guides/{$guide->id}")->assertNotFound();
 
-        $this->delete("/es/editor/vocabulary/categories/{$category->id}/guides/{$guide->id}")->assertRedirect();
+        $this->delete("/editor/vocabulary/categories/{$category->id}/guides/{$guide->id}")->assertRedirect();
 
         $this->assertNull($guide->fresh()->category_id);
     }
 
     public function test_stages_unlock_in_order_until_the_owner_switches_it_off(): void
     {
-        $this->post('/es/editor/guides', ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft'])->assertRedirect();
+        $this->post('/editor/guides', ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft'])->assertRedirect();
         $guide = Guide::query()->sole();
         $this->assertTrue($guide->unlock_in_order);
 
-        $this->put("/es/editor/guides/{$guide->id}", ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft', 'unlock_in_order' => false])->assertRedirect();
+        $this->put("/editor/guides/{$guide->id}", ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft', 'unlock_in_order' => false])->assertRedirect();
         $this->assertFalse($guide->fresh()->unlock_in_order);
 
-        $this->get("/es/editor/guides/{$guide->id}/edit")
+        $this->get("/editor/guides/{$guide->id}/edit")
             ->assertInertia(fn ($page) => $page->where('guide.unlock_in_order', false));
 
         // A save that does not send it leaves it as it was.
-        $this->put("/es/editor/guides/{$guide->id}", ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft'])->assertRedirect();
+        $this->put("/editor/guides/{$guide->id}", ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft'])->assertRedirect();
         $this->assertFalse($guide->fresh()->unlock_in_order);
     }
 }

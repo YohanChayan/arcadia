@@ -2,7 +2,6 @@
 
 namespace App\Http\Responses;
 
-use App\Services\Site\Site;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\VerifyEmailResponse;
@@ -15,8 +14,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class VerifiedEmailResponse implements VerifyEmailResponse
 {
-    public function __construct(private readonly Site $site) {}
-
     /**
      * @param  Request  $request
      */
@@ -26,6 +23,6 @@ class VerifiedEmailResponse implements VerifyEmailResponse
             return new JsonResponse('', 204);
         }
 
-        return redirect()->intended($this->site->homeAfterSignIn($request->user()).'?verified=1');
+        return redirect()->intended($request->user()->homeAfterSignIn().'?verified=1');
     }
 }

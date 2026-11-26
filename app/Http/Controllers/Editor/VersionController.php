@@ -52,11 +52,10 @@ class VersionController
 
     public function store(Guide $guide, DraftNextVersion $draftNext): RedirectResponse
     {
-        $this->ownLocale($guide);
         $draft = $draftNext->handle($guide);
 
         return redirect()
-            ->route(app()->getLocale().'.editor.content.show', ['guide' => $guide->id])
+            ->route('editor.content.show', ['guide' => $guide->id])
             ->with('success', __('editor.versions.flash.drafted', ['number' => $draft->number]));
     }
 
@@ -72,7 +71,7 @@ class VersionController
         $version->delete();
 
         return redirect()
-            ->route(app()->getLocale().'.editor.content.show', ['guide' => $guide->id])
+            ->route('editor.content.show', ['guide' => $guide->id])
             ->with('success', __('editor.versions.flash.discarded', ['number' => $version->number]));
     }
 
@@ -102,7 +101,6 @@ class VersionController
 
     public function fix(ItemFixRequest $request, Guide $guide, string $key, FixItemEverywhere $fix): RedirectResponse
     {
-        $this->ownLocale($guide);
         abort_unless(Item::where('key', $key)->whereIn('version_id', $guide->versions()->select('id'))->exists(), 404);
 
         $count = $fix->handle($guide, $key, $request->validated());
@@ -112,15 +110,9 @@ class VersionController
 
     private function draft(Guide $guide): Version
     {
-        $this->ownLocale($guide);
         $version = $guide->latestVersion();
         abort_if($version->isReleased(), 409);
 
         return $version;
-    }
-
-    private function ownLocale(Guide $guide): void
-    {
-        abort_unless($guide->locale === app()->getLocale(), 404);
     }
 }

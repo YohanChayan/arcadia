@@ -16,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // [{ id, moment, text, guides_count }]
@@ -26,8 +25,6 @@ const props = defineProps({
     maxLength: { type: Number, required: true },
 })
 
-const editorRoute = useEditorRoute()
-
 const groups = computed(() => props.moments.map(moment => ({
     ...moment,
     phrases: props.phrases.filter(phrase => phrase.moment === moment.value),
@@ -35,7 +32,7 @@ const groups = computed(() => props.moments.map(moment => ({
 
 const form = useForm({ moment: props.moments[0]?.value, text: '' })
 
-const add = () => form.post(editorRoute('phrases.store'), {
+const add = () => form.post(route('editor.phrases.store'), {
     preserveScroll: true,
     // Keeps the moment, for adding several to the same one.
     onSuccess: () => form.reset('text'),
@@ -50,7 +47,7 @@ const edit = phrase => {
     editing.value = phrase.text
 }
 
-const save = phrase => router.put(editorRoute('phrases.update', phrase.id), { moment: phrase.moment, text: editing.value }, {
+const save = phrase => router.put(route('editor.phrases.update', phrase.id), { moment: phrase.moment, text: editing.value }, {
     preserveScroll: true,
     onSuccess: () => { editingId.value = null },
 })
@@ -60,7 +57,7 @@ const deleting = ref(false)
 
 const confirmDelete = () => {
     deleting.value = true
-    router.delete(editorRoute('phrases.destroy', pendingDelete.value.id), {
+    router.delete(route('editor.phrases.destroy', pendingDelete.value.id), {
         preserveScroll: true,
         onFinish: () => {
             deleting.value = false

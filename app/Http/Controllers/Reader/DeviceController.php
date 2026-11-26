@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Reader;
 use App\Http\Middleware\RecogniseDevice;
 use App\Models\Device;
 use App\Services\Devices;
-use App\Services\Site\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,13 +17,13 @@ use Inertia\Response;
  */
 class DeviceController
 {
-    public function show(Request $request, Site $site, Devices $devices): Response|RedirectResponse
+    public function show(Request $request, Devices $devices): Response|RedirectResponse
     {
         $user = $request->user();
 
         // Reached with a slot free, or on a device already theirs: nothing to choose.
         if (RecogniseDevice::current($request, $user, $devices) || $devices->active($user)->count() < $devices->limitFor($user)) {
-            return redirect()->intended($site->readerPath());
+            return redirect()->intended(route('reader.home', absolute: false));
         }
 
         return Inertia::render('reader/DeviceLimit', [
@@ -38,13 +37,13 @@ class DeviceController
                 'last_used_at' => $device->last_used_at,
             ]),
             'canReplace' => $devices->canReplace($user),
-            'replaceUrl' => $site->devicesPath(),
-            'contactEmail' => $site->contactEmail(),
+            'replaceUrl' => route('devices', absolute: false),
+            'contactEmail' => config('site.contact_email'),
         ]);
     }
 
     /** The reader's own swap: that device out, this browser in. */
-    public function replace(Request $request, int $device, Site $site, Devices $devices): RedirectResponse
+    public function replace(Request $request, int $device, Devices $devices): RedirectResponse
     {
         $user = $request->user();
 
@@ -53,6 +52,6 @@ class DeviceController
 
         RecogniseDevice::remember($request, $user, ...$devices->replace($user, $out, (string) $request->userAgent()));
 
-        return redirect()->intended($site->readerPath());
+        return redirect()->intended(route('reader.home', absolute: false));
     }
 }

@@ -13,7 +13,6 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import TermDialog from '@/components/editor/TermDialog.vue'
 import CategoryGuidesDialog from '@/components/editor/CategoryGuidesDialog.vue'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     vocabulary: { type: String, required: true },
@@ -25,8 +24,6 @@ const props = defineProps({
 // The category whose guides are open in the categorizer, by id so it follows renames and reloads.
 const categorizing = ref(null)
 const categorizingTerm = computed(() => props.terms.find(term => term.id === categorizing.value) ?? null)
-
-const editorRoute = useEditorRoute()
 
 const columns = computed(() => [
     { key: 'name', label: trans('editor.vocabulary.fields.name') },
@@ -41,7 +38,7 @@ const pendingDelete = ref(null)
 const deleting = ref(false)
 const confirmDelete = () => {
     deleting.value = true
-    router.delete(editorRoute('vocabulary.destroy', { vocabulary: props.vocabulary, term: pendingDelete.value.id }), {
+    router.delete(route('editor.vocabulary.destroy', { vocabulary: props.vocabulary, term: pendingDelete.value.id }), {
         preserveScroll: true,
         onFinish: () => {
             deleting.value = false

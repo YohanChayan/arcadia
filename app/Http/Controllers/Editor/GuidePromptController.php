@@ -21,8 +21,6 @@ class GuidePromptController
 {
     public function __invoke(FillPromptRequest $request, Guide $guide, PromptRenderer $renderer): RedirectResponse
     {
-        abort_unless($guide->locale === app()->getLocale(), 404);
-
         $version = PromptTemplate::query()->where('name', PromptTemplate::RESEARCH)->firstOrFail()
             ->versions()->findOrFail($request->validated('version_id'));
         // The declared values and the extra instructions; anything else the form sent is not kept.

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,30 +15,21 @@ use Inertia\Response;
  */
 class LandingController
 {
-    public function __invoke(Request $request, Site $site): Response
+    public function __invoke(Request $request): Response
     {
-        // The landing page in Arcadia's other languages.
-        $alternates = [];
-        foreach ($site->locales() as $locale) {
-            if ($locale !== $site->locale()) {
-                $alternates[$locale] = $site->url($site->homePath($locale));
-            }
-        }
 
         return Inertia::render('Landing', [
             'pageTitle' => __('landing.meta.title'),
             'metaDescription' => __('landing.meta.description'),
-            ...$site->preview(),
             'noIndex' => true,
-            'canonicalUrl' => $site->url($site->homePath()),
-            'alternates' => $alternates,
-            'inquiryUrl' => $site->inquiryPath(),
-            'catalogueUrl' => $site->cataloguePath(),
+            'canonicalUrl' => route('home'),
+            'inquiryUrl' => route('inquiry', absolute: false),
+            'catalogueUrl' => route('catalogue', absolute: false),
             'requester' => $request->user()?->hasVerifiedEmail() ? $request->user()->only('name', 'email') : null,
             // None at all when the owner set no price: the page states only what a guide is.
-            ...$this->price(Setting::forLocale($site->locale())),
-            'privacyUrl' => $site->privacyPath(),
-            'contactEmail' => $site->contactEmail(),
+            ...$this->price(Setting::forLocale(app()->getLocale())),
+            'privacyUrl' => route('privacy', absolute: false),
+            'contactEmail' => config('site.contact_email'),
             'loginUrl' => '/login',
         ]);
     }

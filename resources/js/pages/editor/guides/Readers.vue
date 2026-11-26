@@ -35,7 +35,6 @@ import { Label } from '@/components/ui/label'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -56,8 +55,6 @@ const props = defineProps({
     // Whether the guide has a released version — the one progress is counted against.
     released: { type: Boolean, default: false },
 })
-
-const editorRoute = useEditorRoute()
 
 const percent = ({ done, total }) => (total ? Math.round((done / total) * 100) : 0)
 
@@ -96,7 +93,7 @@ const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'nu
 
 const form = useForm({ email: '', name: '', notify: true })
 
-const add = () => form.post(editorRoute('readers.store', { guide: props.guide.id }), {
+const add = () => form.post(route('editor.readers.store', { guide: props.guide.id }), {
     preserveScroll: true,
     // Keeps the box as the owner left it for the next one.
     onSuccess: () => form.reset('email', 'name'),
@@ -111,28 +108,28 @@ const startNaming = row => {
     naming.value = row.name ?? ''
 }
 
-const saveName = row => router.put(editorRoute('readers.rename', { guide: props.guide.id, reader: row.id }), { name: naming.value }, {
+const saveName = row => router.put(route('editor.readers.rename', { guide: props.guide.id, reader: row.id }), { name: naming.value }, {
     preserveScroll: true,
     onSuccess: () => { namingId.value = null },
 })
 
-const resend = row => router.post(editorRoute('readers.notify', { guide: props.guide.id, reader: row.id }), {}, { preserveScroll: true })
+const resend = row => router.post(route('editor.readers.notify', { guide: props.guide.id, reader: row.id }), {}, { preserveScroll: true })
 
 const pendingRequests = computed(() => props.accessRequests.filter(request => request.status === 'pending'))
 const answeredRequests = computed(() => props.accessRequests.filter(request => request.status !== 'pending'))
 
-const setEnrollment = open => router.put(editorRoute('enrollment.update', { guide: props.guide.id }), { open }, { preserveScroll: true })
-const setCatalogue = listed => router.put(editorRoute('catalogue.update', { guide: props.guide.id }), { listed }, { preserveScroll: true })
+const setEnrollment = open => router.put(route('editor.enrollment.update', { guide: props.guide.id }), { open }, { preserveScroll: true })
+const setCatalogue = listed => router.put(route('editor.catalogue.update', { guide: props.guide.id }), { listed }, { preserveScroll: true })
 
-const accept = request => router.post(editorRoute('access-requests.accept', { guide: props.guide.id, accessRequest: request.id }), {}, { preserveScroll: true })
-const dismiss = request => router.delete(editorRoute('access-requests.dismiss', { guide: props.guide.id, accessRequest: request.id }), { preserveScroll: true })
+const accept = request => router.post(route('editor.access-requests.accept', { guide: props.guide.id, accessRequest: request.id }), {}, { preserveScroll: true })
+const dismiss = request => router.delete(route('editor.access-requests.dismiss', { guide: props.guide.id, accessRequest: request.id }), { preserveScroll: true })
 
 const pendingRemove = ref(null)
 const removing = ref(false)
 
 const confirmRemove = () => {
     removing.value = true
-    router.delete(editorRoute('readers.destroy', { guide: props.guide.id, reader: pendingRemove.value.id }), {
+    router.delete(route('editor.readers.destroy', { guide: props.guide.id, reader: pendingRemove.value.id }), {
         preserveScroll: true,
         onFinish: () => {
             removing.value = false
@@ -175,7 +172,7 @@ const confirmRemove = () => {
                     <p v-if="request.message" class="mt-2 mb-0 rounded-control bg-well px-3 py-2 text-sm whitespace-pre-line text-ink-2">{{ request.message }}</p>
                     <div class="mt-2">
                         <RequestNote :note="request.owner_note" :max="noteMax"
-                                     :save-url="editorRoute('access-requests.note', { guide: guide.id, accessRequest: request.id })" />
+                                     :save-url="route('editor.access-requests.note', { guide: guide.id, accessRequest: request.id })" />
                     </div>
                 </li>
             </ul>
@@ -254,7 +251,7 @@ const confirmRemove = () => {
                                 </div>
                                 <div class="mt-1.5">
                                     <RequestNote :note="request.owner_note" :max="noteMax"
-                                                 :save-url="editorRoute('access-requests.note', { guide: guide.id, accessRequest: request.id })" />
+                                                 :save-url="route('editor.access-requests.note', { guide: guide.id, accessRequest: request.id })" />
                                 </div>
                             </li>
                         </ul>
@@ -370,7 +367,7 @@ const confirmRemove = () => {
                 <td class="px-4 py-3 align-top text-right font-mono text-xs text-ink-4">{{ formatDate(row.created_at) }}</td>
                 <td class="px-4 py-3 align-top text-right whitespace-nowrap">
                     <!-- The guide as they see it, their ticks included: read only, in a tab of its own. -->
-                    <a v-if="row.user_id && released" :href="editorRoute('readers.view', { guide: guide.id, reader: row.id })" target="_blank" rel="noopener"
+                    <a v-if="row.user_id && released" :href="route('editor.readers.view', { guide: guide.id, reader: row.id })" target="_blank" rel="noopener"
                        :class="buttonVariants({ variant: 'ghost', size: 'icon-sm' })"
                        :aria-label="`${$t('editor.readers.view.action')}: ${row.email}`" :title="$t('editor.readers.view.action')">
                         <Eye :size="14" aria-hidden="true" />

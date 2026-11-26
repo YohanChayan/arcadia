@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\GuidePresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ class GuideReaderTest extends TestCase
 
         // Absolute guide links take scheme and port from `APP_URL`; pin production's.
         config(['app.url' => 'https://arcadia.yhndevside.com']);
+        URL::forceScheme('https');
 
         $this->guide = Guide::create([
             'locale' => 'es',
@@ -48,7 +50,7 @@ class GuideReaderTest extends TestCase
 
     private function link(?Guide $guide = null): string
     {
-        return '/guia/'.($guide ?? $this->guide)->fresh()->link_token;
+        return '/guide/'.($guide ?? $this->guide)->fresh()->link_token;
     }
 
     /** A signed-in reader of this guide: since 2026-10-15 the link opens only for one. */
@@ -75,8 +77,8 @@ class GuideReaderTest extends TestCase
                 ->component('Guide')
                 ->where('preview', false)
                 ->where('noIndex', true)
-                ->where('canonicalUrl', 'https://arcadia.yhndevside.com/guia/'.$this->guide->link_token)
-                ->where('privacyUrl', '/privacidad')
+                ->where('canonicalUrl', 'https://arcadia.yhndevside.com/guide/'.$this->guide->link_token)
+                ->where('privacyUrl', '/privacy')
                 ->where('guide.title', 'Excel para el trabajo')
                 ->where('guide.level', 'Básico')
                 ->where('stages.0.cards.0.items.0.embed', ['video' => 'dQw4w9WgXcQ'])
@@ -93,7 +95,7 @@ class GuideReaderTest extends TestCase
         $this->guide->update(['status' => GuideStatus::DRAFT]);
         $this->get($this->link())->assertNotFound();
 
-        $this->get('/guia/'.str_repeat('a', 24))->assertNotFound();
+        $this->get('/guide/'.str_repeat('a', 24))->assertNotFound();
     }
 
     public function test_a_reader_gets_the_released_version_not_the_draft_after_it(): void
@@ -107,12 +109,15 @@ class GuideReaderTest extends TestCase
             ->where('stages.0.title', 'Etapa 1'));
     }
 
-    public function test_the_other_languages_guide_is_not_served_here(): void
+    public function test_the_other_languages_guide_is_served_here_in_its_own_language(): void
     {
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel', 'level' => Level::BASIC, 'status' => GuideStatus::PUBLISHED]);
         $english->latestVersion()->release();
 
-        $this->get($this->link($english))->assertNotFound();
+        $this->actingAs($this->admin())
+            ->get($this->link($english))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('locale', 'en'));
     }
 
     public function test_a_rotated_link_stops_working_and_the_new_one_works(): void
@@ -121,7 +126,7 @@ class GuideReaderTest extends TestCase
         $old = $this->link();
 
         $this->actingAs($this->admin())
-            ->post("/es/editor/guides/{$this->guide->id}/rotate-link")
+            ->post("/editor/guides/{$this->guide->id}/rotate-link")
             ->assertRedirect();
 
         $this->get($old)->assertNotFound();
@@ -131,7 +136,7 @@ class GuideReaderTest extends TestCase
     public function test_the_owner_previews_any_version_including_a_draft(): void
     {
         $this->actingAs($this->admin())
-            ->get("/es/editor/guides/{$this->guide->id}/preview")
+            ->get("/editor/guides/{$this->guide->id}/preview")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Guide')
@@ -143,15 +148,15 @@ class GuideReaderTest extends TestCase
     public function test_the_guides_list_offers_the_link_and_says_whether_a_reader_could_open_it(): void
     {
         $this->actingAs($this->admin());
-        $link = 'https://arcadia.yhndevside.com/guia/'.$this->guide->link_token;
+        $link = 'https://arcadia.yhndevside.com/guide/'.$this->guide->link_token;
 
-        $this->get('/es/editor/guides')->assertInertia(fn ($page) => $page
+        $this->get('/editor/guides')->assertInertia(fn ($page) => $page
             ->where('guides.data.0.link', $link)
             ->where('guides.data.0.readable', false));
 
         $this->guide->latestVersion()->release();
 
-        $this->get('/es/editor/guides')->assertInertia(fn ($page) => $page
+        $this->get('/editor/guides')->assertInertia(fn ($page) => $page
             ->where('guides.data.0.link', $link)
             ->where('guides.data.0.readable', true));
     }

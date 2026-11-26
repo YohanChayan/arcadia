@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * Site settings → Agents: the sales assistant's activity and the knowledge index, as counts and
- * metrics — never what anyone said — read site-wide in either editor.
+ * metrics — never what anyone said — read site-wide in the editor.
  */
 class SiteAgentsTest extends TestCase
 {
@@ -79,7 +79,7 @@ class SiteAgentsTest extends TestCase
             'guide_id' => Guide::create(['locale' => 'es', 'title' => 'Excel desde cero', 'level' => Level::BASIC])->id,
         ]);
 
-        $response = $this->get('/es/editor/settings/agents')
+        $response = $this->get('/editor/settings/agents')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('editor/settings/Agents')
                 ->where('filter.range', '24h')
@@ -104,17 +104,17 @@ class SiteAgentsTest extends TestCase
 
         $this->assertStringNotContainsString('secret', $response->getContent());
 
-        $this->get('/en/editor/settings/agents?agents_range=7d')
+        $this->get('/editor/settings/agents?agents_range=7d')
             ->assertInertia(fn ($page) => $page->where('assistant.conversations.total', 3)->where('assistant.turns.total', 4));
 
-        $this->get('/es/editor/settings/agents?agents_range=never')->assertSessionHasErrors('agents_range');
+        $this->get('/editor/settings/agents?agents_range=never')->assertSessionHasErrors('agents_range');
     }
 
     public function test_cost_is_unknown_not_zero_while_no_turn_is_priced(): void
     {
         $this->turn(Conversation::create(['channel' => 'web', 'locale' => 'es']), TurnStatus::DONE, now()->subHour());
 
-        $this->get('/es/editor/settings/agents')
+        $this->get('/editor/settings/agents')
             ->assertInertia(fn ($page) => $page->where('assistant.cost', null)->where('assistant.level', 'ok'));
     }
 
@@ -124,7 +124,7 @@ class SiteAgentsTest extends TestCase
         $this->turn($conversation, TurnStatus::REPLYING, now()->subDays(2));
         $this->turn($conversation, TurnStatus::REPLYING, now()->subMinute());
 
-        $this->get('/es/editor/settings/agents')
+        $this->get('/editor/settings/agents')
             ->assertInertia(fn ($page) => $page
                 ->where('assistant.turns.replying', 1)
                 ->where('assistant.turns.stuck', 1)
@@ -135,7 +135,7 @@ class SiteAgentsTest extends TestCase
     {
         config(['ai.providers.gemini.key' => null]);
 
-        $this->get('/es/editor/settings/agents')
+        $this->get('/editor/settings/agents')
             ->assertInertia(fn ($page) => $page->where('assistant.key_present', false)->where('assistant.level', 'error'));
     }
 
@@ -149,7 +149,7 @@ class SiteAgentsTest extends TestCase
             'payload' => '{}', 'exception' => 'Embedding failed', 'failed_at' => now(),
         ]);
 
-        $this->get('/es/editor/settings/agents')
+        $this->get('/editor/settings/agents')
             ->assertInertia(fn ($page) => $page
                 ->where('knowledge.queue', 'knowledge')
                 ->where('knowledge.pending', 2)

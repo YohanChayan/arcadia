@@ -5,7 +5,7 @@ window.axios = axios
 import { createSSRApp, h } from 'vue'
 import { createInertiaApp, Link, Head, router } from '@inertiajs/vue3'
 import { ZiggyVue } from 'ziggy-js'
-import { i18nVue } from 'laravel-vue-i18n'
+import { i18nVue, getActiveLanguage, loadLanguageAsync } from 'laravel-vue-i18n'
 import { layoutFor } from '@/lib/layout-for.js'
 
 // A tab opened before a deploy can ask for a page chunk the deploy has replaced. Vite reports
@@ -25,6 +25,22 @@ window.addEventListener('vite:preloadError', (event) => {
 router.on('navigate', () => {
     try { sessionStorage.removeItem('chunk-reload') } catch { /* nothing was set */ }
 })
+
+// The messages load once, in the language `<html lang>` had when the page first opened. A visit
+// can arrive in another: after the language switch, or a guide that speaks its own. Load that
+// language's messages then, or the screens would keep the first one's words until a reload.
+// Both events: the switch redirects back to the same address, a visit that replaces its history
+// entry, and Inertia fires no `navigate` for those; the back button fires no `success`.
+const followLocale = (event) => {
+    const locale = event.detail.page.props.locale
+
+    if (locale && locale !== getActiveLanguage()) {
+        document.documentElement.lang = locale
+        loadLanguageAsync(locale)
+    }
+}
+router.on('success', followLocale)
+router.on('navigate', followLocale)
 
 createInertiaApp({
     progress: {

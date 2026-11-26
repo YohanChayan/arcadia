@@ -40,13 +40,13 @@ class CatalogueTest extends TestCase
         $this->guide('En borrador', status: GuideStatus::DRAFT);
         $this->guide('English guide', locale: 'en');
 
-        $this->get('/es/guias')
+        $this->get('/guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Catalogue')
                 ->has('guides', 1)
                 ->where('guides.0.title', 'Excel para el trabajo')
-                ->where('guides.0.url', '/guia/'.$listed->link_token)
+                ->where('guides.0.url', '/guide/'.$listed->link_token)
                 ->where('guides.0.pitch', 'Sobre Excel para el trabajo')
                 ->where('guides.0.goals', ['Una meta'])
                 ->missing('guides.0.greeting')
@@ -58,12 +58,12 @@ class CatalogueTest extends TestCase
         $this->guide('Excel para el trabajo');
         $this->guide('English for interviews', locale: 'en');
 
-        $this->get('/en/guides')
+        $this->withSession(['locale' => 'en'])->get('/guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('guides', 1)
                 ->where('guides.0.title', 'English for interviews')
-                ->where('alternates.es', fn ($url) => str_ends_with($url, '/es/guias')));
+                ->where('locale', 'en'));
     }
 
     public function test_only_categories_a_listed_guide_is_in_are_offered(): void
@@ -73,7 +73,7 @@ class CatalogueTest extends TestCase
         $this->guide('Excel para el trabajo', category: $office);
         $this->guide('Canva privado', open: false, category: $unused);
 
-        $this->get('/es/guias')
+        $this->get('/guides')
             ->assertInertia(fn ($page) => $page
                 ->where('categories', [['id' => $office->id, 'name' => 'Ofimática']])
                 ->where('guides.0.category', $office->id));
@@ -81,7 +81,7 @@ class CatalogueTest extends TestCase
 
     public function test_the_landing_page_explores_the_catalogue(): void
     {
-        $this->get('/es')
-            ->assertInertia(fn ($page) => $page->where('catalogueUrl', '/es/guias'));
+        $this->get('/')
+            ->assertInertia(fn ($page) => $page->where('catalogueUrl', '/guides'));
     }
 }

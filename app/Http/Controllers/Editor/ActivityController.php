@@ -36,7 +36,6 @@ class ActivityController
     /** A node of the guide's draft that carries an activity. */
     private function find(Guide $guide, string $node, int $id): Model
     {
-        abort_unless($guide->locale === app()->getLocale(), 404);
         $draft = $guide->latestVersion();
         abort_if($draft->isReleased(), 409);
 

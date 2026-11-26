@@ -39,7 +39,7 @@ class GuideReadersTest extends TestCase
 
     private function readersUrl(?Guide $guide = null): string
     {
-        return '/es/editor/guides/'.($guide ?? $this->guide)->id.'/readers';
+        return '/editor/guides/'.($guide ?? $this->guide)->id.'/readers';
     }
 
     public function test_a_guide_takes_many_readers_by_email(): void
@@ -147,13 +147,13 @@ class GuideReadersTest extends TestCase
         $this->assertModelExists($theirs);
     }
 
-    public function test_the_other_languages_guide_is_not_this_editors(): void
+    public function test_the_other_languages_guide_takes_readers_by_its_id(): void
     {
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel for work', 'level' => Level::BASIC]);
 
-        $this->get($this->readersUrl($english))->assertNotFound();
-        $this->post($this->readersUrl($english), ['email' => 'ana@gmail.com'])->assertNotFound();
-        $this->assertSame(0, Reader::count());
+        $this->get($this->readersUrl($english))->assertOk();
+        $this->post($this->readersUrl($english), ['email' => 'ana@gmail.com'])->assertSessionHasNoErrors();
+        $this->assertSame(1, $english->readers()->count());
     }
 
     public function test_deleting_a_guide_deletes_its_readers(): void

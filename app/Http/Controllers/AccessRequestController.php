@@ -6,7 +6,6 @@ use App\Enums\GuideStatus;
 use App\Jobs\SendAccessRequestNotificationJob;
 use App\Models\AccessRequest;
 use App\Models\Guide;
-use App\Services\Site\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -18,13 +17,15 @@ use Illuminate\Http\Request;
  */
 class AccessRequestController
 {
-    public function __invoke(Request $request, string $token, Site $site): RedirectResponse
+    public function __invoke(Request $request, string $token): RedirectResponse
     {
         $guide = Guide::query()
             ->where('link_token', $token)
-            ->where('locale', $site->locale())
             ->where('status', GuideStatus::PUBLISHED)
             ->firstOrFail();
+
+        // A guide's link opens in the guide's language, whichever slug it came in on.
+        app()->setLocale($guide->locale);
 
         $message = $request->validate([
             'message' => ['nullable', 'string', 'max:'.AccessRequest::MAX_MESSAGE],

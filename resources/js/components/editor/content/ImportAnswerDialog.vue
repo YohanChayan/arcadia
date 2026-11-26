@@ -16,7 +16,6 @@ import { router } from '@inertiajs/vue3'
 import { CopyPlus, Info } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 import ContentImportForm from './ContentImportForm.vue'
 import ActivityImportForm from './ActivityImportForm.vue'
 
@@ -27,8 +26,6 @@ const props = defineProps({
 })
 
 const open = defineModel('open', { type: Boolean, default: false })
-
-const editorRoute = useEditorRoute()
 
 const KINDS = ['content', 'activities']
 const kind = ref('content')
@@ -57,7 +54,7 @@ const sniffed = detected => {
 const drafting = ref(false)
 const draftNext = () => {
     drafting.value = true
-    router.post(editorRoute('versions.store', { guide: props.guideId }), {}, {
+    router.post(route('editor.versions.store', { guide: props.guideId }), {}, {
         preserveScroll: true,
         onFinish: () => { drafting.value = false },
     })

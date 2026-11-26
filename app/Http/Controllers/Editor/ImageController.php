@@ -24,7 +24,6 @@ class ImageController
 {
     public function index(Guide $guide, PromptFormOptions $options): Response
     {
-        $this->ownLocale($guide);
         $images = $guide->images()->oldest('id')->get()->groupBy(fn (GuideImage $image) => $image->slot->value);
 
         return Inertia::render('editor/guides/Images', [
@@ -50,7 +49,7 @@ class ImageController
                 'goals' => implode("\n", $guide->goals ?? []),
                 'language' => $guide->locale,
             ],
-            'choices' => $options->choices(app()->getLocale()),
+            'choices' => $options->choices($guide->locale),
             // Each slot's images in the order they were added.
             'slots' => collect(ImageSlot::cases())->map(fn (ImageSlot $slot) => [
                 ...$slot->rules(),
@@ -61,8 +60,6 @@ class ImageController
 
     public function store(GuideImageRequest $request, Guide $guide, ImageSlot $slot, StoreGuideImage $store): RedirectResponse
     {
-        $this->ownLocale($guide);
-
         $store->handle($guide, $slot, $request->file('image'));
 
         return back()->with('success', __('editor.images.flash.saved', ['slot' => $slot->label()]));
@@ -71,17 +68,9 @@ class ImageController
     /** One image, by its id — a slot of many has no other way to name it. Bound within its guide. */
     public function destroy(Guide $guide, GuideImage $image): RedirectResponse
     {
-        $this->ownLocale($guide);
-
         // Its files go with the row.
         $image->delete();
 
         return back()->with('success', __('editor.images.flash.removed', ['slot' => $image->slot->label()]));
-    }
-
-    /** A guide of the other language is not this editor's, whatever the id in the URL. */
-    private function ownLocale(Guide $guide): void
-    {
-        abort_unless($guide->locale === app()->getLocale(), 404);
     }
 }

@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Site settings → Health: the queue, its worker, failed jobs and what can be done with them, mail
- * and the environment, read site-wide in either editor.
+ * and the environment, read site-wide in the editor.
  */
 class SiteHealthTest extends TestCase
 {
@@ -48,24 +48,22 @@ class SiteHealthTest extends TestCase
         return $uuid;
     }
 
-    public function test_the_tab_reads_every_source_in_either_editor(): void
+    public function test_the_tab_reads_every_source(): void
     {
-        foreach (['es', 'en'] as $locale) {
-            $this->actingAs($this->owner)->get("/{$locale}/editor/settings/health")
-                ->assertOk()
-                ->assertInertia(fn ($page) => $page->component('editor/settings/Health')
-                    ->has('health.queue.level')
-                    ->has('health.worker.level')
-                    ->has('health.failed_jobs.level')
-                    ->has('health.mail.level')
-                    ->has('health.environment.checks.vectors')
-                    ->where('visitors.measurable', config('session.driver') === 'database'));
-        }
+        $this->actingAs($this->owner)->get('/editor/settings/health')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('editor/settings/Health')
+                ->has('health.queue.level')
+                ->has('health.worker.level')
+                ->has('health.failed_jobs.level')
+                ->has('health.mail.level')
+                ->has('health.environment.checks.vectors')
+                ->where('visitors.measurable', config('session.driver') === 'database'));
     }
 
     public function test_the_worker_is_unseen_until_it_loops_and_goes_stale_when_it_stops(): void
     {
-        $level = fn () => $this->actingAs($this->owner)->get('/es/editor/settings/health')->inertiaProps('health.worker.level');
+        $level = fn () => $this->actingAs($this->owner)->get('/editor/settings/health')->inertiaProps('health.worker.level');
 
         $this->assertSame('warn', $level());
 
@@ -82,7 +80,7 @@ class SiteHealthTest extends TestCase
         $this->failedJob(now()->subDays(3));
         $this->failedJob(now()->subDays(40));
 
-        $this->actingAs($this->owner)->get('/es/editor/settings/health')
+        $this->actingAs($this->owner)->get('/editor/settings/health')
             ->assertInertia(fn ($page) => $page
                 ->where('health.failed_jobs.level', 'error')
                 ->where('health.failed_jobs.count', 3)
@@ -91,11 +89,11 @@ class SiteHealthTest extends TestCase
                 ->where('health.failed_jobs.jobs.0.error', 'Connection refused')
                 ->where('health.filters.failed.range', '24h'));
 
-        $this->get('/es/editor/settings/health?failed_range=7d')
+        $this->get('/editor/settings/health?failed_range=7d')
             ->assertInertia(fn ($page) => $page->where('health.failed_jobs.in_range', 2));
 
         $day = now()->subDays(3)->toDateString();
-        $this->get("/es/editor/settings/health?failed_range=custom&failed_from={$day}&failed_to={$day}")
+        $this->get("/editor/settings/health?failed_range=custom&failed_from={$day}&failed_to={$day}")
             ->assertInertia(fn ($page) => $page->where('health.failed_jobs.in_range', 1)->where('health.filters.failed.from', $day));
     }
 
@@ -103,16 +101,16 @@ class SiteHealthTest extends TestCase
     {
         $this->actingAs($this->owner);
 
-        $this->get('/es/editor/settings/health?failed_range=forever')->assertSessionHasErrors('failed_range');
-        $this->get('/es/editor/settings/health?failed_range=custom&failed_from=2026-11-10')->assertSessionHasErrors('failed_to');
-        $this->get('/es/editor/settings/health?failed_range=custom&failed_from=2026-11-10&failed_to=2026-11-01')->assertSessionHasErrors('failed_to');
+        $this->get('/editor/settings/health?failed_range=forever')->assertSessionHasErrors('failed_range');
+        $this->get('/editor/settings/health?failed_range=custom&failed_from=2026-11-10')->assertSessionHasErrors('failed_to');
+        $this->get('/editor/settings/health?failed_range=custom&failed_from=2026-11-10&failed_to=2026-11-01')->assertSessionHasErrors('failed_to');
     }
 
     public function test_a_retried_job_goes_back_on_the_queue(): void
     {
         $uuid = $this->failedJob(now());
 
-        $this->actingAs($this->owner)->post("/es/editor/settings/health/failed-jobs/{$uuid}/retry")
+        $this->actingAs($this->owner)->post("/editor/settings/health/failed-jobs/{$uuid}/retry")
             ->assertRedirect()->assertSessionHas('success');
 
         $this->assertDatabaseMissing('failed_jobs', ['uuid' => $uuid]);
@@ -123,11 +121,11 @@ class SiteHealthTest extends TestCase
     {
         $uuid = $this->failedJob(now());
 
-        $this->actingAs($this->owner)->delete("/es/editor/settings/health/failed-jobs/{$uuid}")->assertSessionHas('success');
+        $this->actingAs($this->owner)->delete("/editor/settings/health/failed-jobs/{$uuid}")->assertSessionHas('success');
         $this->assertDatabaseMissing('failed_jobs', ['uuid' => $uuid]);
 
-        $this->delete("/es/editor/settings/health/failed-jobs/{$uuid}")->assertNotFound();
-        $this->post("/es/editor/settings/health/failed-jobs/{$uuid}/retry")->assertNotFound();
+        $this->delete("/editor/settings/health/failed-jobs/{$uuid}")->assertNotFound();
+        $this->post("/editor/settings/health/failed-jobs/{$uuid}/retry")->assertNotFound();
     }
 
     public function test_flush_deletes_only_the_filtered_window(): void
@@ -136,10 +134,10 @@ class SiteHealthTest extends TestCase
         $this->failedJob(now()->subDays(3));
         $this->failedJob(now()->subDays(90));
 
-        $this->actingAs($this->owner)->delete('/es/editor/settings/health/failed-jobs')->assertSessionHas('success');
+        $this->actingAs($this->owner)->delete('/editor/settings/health/failed-jobs')->assertSessionHas('success');
         $this->assertSame(2, DB::table('failed_jobs')->count());
 
-        $this->delete('/es/editor/settings/health/failed-jobs', ['failed_range' => '7d']);
+        $this->delete('/editor/settings/health/failed-jobs', ['failed_range' => '7d']);
         $this->assertSame(1, DB::table('failed_jobs')->count(), 'The 90-day-old failure is outside "7 days" and stays.');
     }
 
@@ -147,7 +145,7 @@ class SiteHealthTest extends TestCase
     {
         Event::fake([MessageSent::class]);
 
-        $this->actingAs($this->owner)->post('/es/editor/settings/health/test-mail')
+        $this->actingAs($this->owner)->post('/editor/settings/health/test-mail')
             ->assertSessionHas('success');
 
         Event::assertDispatched(MessageSent::class, fn (MessageSent $event) => $event->message->getTo()[0]->getAddress() === $this->owner->email);

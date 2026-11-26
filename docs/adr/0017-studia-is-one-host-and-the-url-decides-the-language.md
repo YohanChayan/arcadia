@@ -1,6 +1,6 @@
 # 0017 · Studia is one host, and the URL decides the language
 
-**Decided** 2026-10-14. **Status** accepted. **Supersedes** the parts of ADR 0015 that make the
+**Decided** 2026-10-14. **Status** superseded by ADR 0025 (one address per page, the session keeps the language). **Supersedes** the parts of ADR 0015 that make the
 host decide the language — "its language — forced for the whole host", "one class configured
 per language" and "one sign-in per host" as two sign-ins — and ADR 0016's wording of "the guide
 hosts", which is now one host.

@@ -59,6 +59,46 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasOne(Membership::class);
     }
 
+    /** Their role on Arcadia — their membership's — or null when they have none. */
+    public function membershipRole(): ?Role
+    {
+        return $this->membership()->first()?->role;
+    }
+
+    /**
+     * Whether Arcadia lets them in: the owner, approved, so the floor the editor's routes sit
+     * behind can never bounce a user this admitted; and a reader, who is never approved — the
+     * membership is their admission. Approval is the owner's alone.
+     */
+    public function isAdmitted(): bool
+    {
+        return match ($this->membershipRole()?->alias) {
+            'admin' => $this->approved_at !== null,
+            'reader' => true,
+            default => false,
+        };
+    }
+
+    /**
+     * An account registered here is a reader of Arcadia: anyone may hold one (2026-10-15), and it
+     * reads no guide until one is assigned to its email — and it is verified. Never approved.
+     */
+    public function joinAsReader(): void
+    {
+        $this->membership()->firstOrCreate(
+            [],
+            ['role_id' => Role::where('alias_number', Role::ALIAS_READER)->orderBy('id')->firstOrFail()->id],
+        );
+    }
+
+    /** Where a sign-in lands: a reader in their guides, anyone else in the editor — which refuses whoever is not the owner. */
+    public function homeAfterSignIn(): string
+    {
+        return $this->membershipRole()?->alias === 'reader'
+            ? route('reader.home', absolute: false)
+            : route('editor.home', absolute: false);
+    }
+
     /** @return HasMany<UserAuthProvider, $this> */
     public function authProviders(): HasMany
     {

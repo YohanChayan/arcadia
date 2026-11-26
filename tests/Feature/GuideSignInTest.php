@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * Arcadia's sign-in is the owner's door, guarded twice: the site admits only the owner at
- * authentication (`Site::admits()`), and the editor's routes refuse anyone else at the
+ * authentication (`User::isAdmitted()`), and the editor's routes refuse anyone else at the
  * route (`role:admin`). Each gate is proved on its own here.
  */
 class GuideSignInTest extends TestCase
@@ -42,11 +42,11 @@ class GuideSignInTest extends TestCase
         $admin = $this->userWith(Role::ALIAS_ADMIN);
 
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])
-            ->assertRedirect('/es/editor');
+            ->assertRedirect('/editor');
 
         $this->assertAuthenticatedAs($admin);
 
-        $this->get('/es/editor')
+        $this->get('/editor')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('editor/Home'));
     }
@@ -75,11 +75,11 @@ class GuideSignInTest extends TestCase
     public function test_the_editor_refuses_at_the_route_whoever_got_past_sign_in(): void
     {
         // A guest is sent to the sign-in.
-        $this->get('/es/editor')->assertRedirect('/login');
+        $this->get('/editor')->assertRedirect('/login');
 
         // A session without an Arcadia role meets the role gate.
         $this->actingAs($this->userWith(null))
-            ->get('/es/editor')
+            ->get('/editor')
             ->assertForbidden();
     }
 
@@ -107,7 +107,7 @@ class GuideSignInTest extends TestCase
     {
         $this->actingAs($this->userWith(Role::ALIAS_ADMIN))
             ->get('/login')
-            ->assertRedirect('/es/editor');
+            ->assertRedirect('/editor');
     }
 
     public function test_two_factor_is_not_offered(): void

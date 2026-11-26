@@ -51,10 +51,10 @@ class GuideProvenanceTest extends TestCase
     {
         $inquiry = Inquiry::create(['locale' => 'es', 'topic' => 'excel para mi entrevista', 'purpose' => 'job', 'contact' => 'ana@example.com', 'name' => 'Ana']);
 
-        $response = $this->post("/es/editor/requests/{$inquiry->id}/guide");
+        $response = $this->post("/editor/requests/{$inquiry->id}/guide");
 
         $guide = Guide::sole();
-        $response->assertRedirect("/es/editor/guides/{$guide->id}/content");
+        $response->assertRedirect("/editor/guides/{$guide->id}/content");
 
         $this->assertSame('es', $guide->locale);
         $this->assertSame('Excel para mi entrevista', $guide->title);
@@ -66,7 +66,7 @@ class GuideProvenanceTest extends TestCase
 
         // Its research prompt starts from what the request says.
         $this->researchTemplate();
-        $this->get("/es/editor/guides/{$guide->id}/content")->assertInertia(fn ($page) => $page
+        $this->get("/editor/guides/{$guide->id}/content")->assertInertia(fn ($page) => $page
             ->where('research.values.topic', 'excel para mi entrevista')
             ->where('research.values.learner_name', 'Ana')
             ->where('research.values.purpose', __('landing.ask.purposes.job')));
@@ -82,7 +82,7 @@ class GuideProvenanceTest extends TestCase
             'prompted_at' => now(),
         ])->save();
 
-        $this->post("/es/editor/requests/{$inquiry->id}/guide");
+        $this->post("/editor/requests/{$inquiry->id}/guide");
 
         $guide = Guide::sole();
         $this->assertSame('Excel para mi entrevista', $guide->title);
@@ -97,33 +97,33 @@ class GuideProvenanceTest extends TestCase
     {
         $inquiry = Inquiry::create(['locale' => 'es', 'topic' => 'excel', 'contact' => 'ana@example.com']);
 
-        $this->post("/es/editor/requests/{$inquiry->id}/guide");
-        $this->post("/es/editor/requests/{$inquiry->id}/guide");
+        $this->post("/editor/requests/{$inquiry->id}/guide");
+        $this->post("/editor/requests/{$inquiry->id}/guide");
 
         $this->assertSame(1, Guide::count());
-        $this->get('/es/editor/requests')->assertInertia(fn ($page) => $page->where('inquiries.data.0.guide.title', 'Excel'));
+        $this->get('/editor/requests')->assertInertia(fn ($page) => $page->where('inquiries.data.0.guide.title', 'Excel'));
     }
 
     public function test_another_languages_request_cannot_start_a_guide_here(): void
     {
         $english = Inquiry::create(['locale' => 'en', 'topic' => 'Excel', 'contact' => 'bob@example.com']);
 
-        $this->post("/es/editor/requests/{$english->id}/guide")->assertNotFound();
+        $this->post("/editor/requests/{$english->id}/guide")->assertNotFound();
     }
 
     public function test_the_guide_says_what_researched_it(): void
     {
         $version = $this->researchTemplate()->latestVersion();
         $inquiry = Inquiry::create(['locale' => 'es', 'topic' => 'excel', 'contact' => 'ana@example.com', 'name' => 'Ana']);
-        $this->post("/es/editor/requests/{$inquiry->id}/guide");
+        $this->post("/editor/requests/{$inquiry->id}/guide");
         $guide = Guide::sole();
 
-        $this->post("/es/editor/guides/{$guide->id}/prompt", [
+        $this->post("/editor/guides/{$guide->id}/prompt", [
             'version_id' => $version->id,
             'values' => ['topic' => 'excel', 'level' => 'intermediate'],
         ])->assertSessionHasNoErrors();
 
-        $this->get("/es/editor/guides/{$guide->id}/edit")->assertInertia(fn ($page) => $page
+        $this->get("/editor/guides/{$guide->id}/edit")->assertInertia(fn ($page) => $page
             ->where('provenance.template', PromptTemplate::RESEARCH)
             ->where('provenance.number', 1)
             ->where('provenance.values.level', 'intermediate')
@@ -131,6 +131,6 @@ class GuideProvenanceTest extends TestCase
 
         // A guide written by hand, never researched, has none.
         $byHand = Guide::create(['locale' => 'es', 'title' => 'A mano', 'level' => Level::BASIC]);
-        $this->get("/es/editor/guides/{$byHand->id}/edit")->assertInertia(fn ($page) => $page->where('provenance', null));
+        $this->get("/editor/guides/{$byHand->id}/edit")->assertInertia(fn ($page) => $page->where('provenance', null));
     }
 }

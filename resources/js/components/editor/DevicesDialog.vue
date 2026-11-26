@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // The reader row: { email, user_id, devices: [{ id, label, created_at, last_used_at }], device_limit }, or null.
@@ -22,8 +21,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-
-const editorRoute = useEditorRoute()
 
 const form = useForm({ limit: '' })
 
@@ -38,7 +35,7 @@ const revoking = ref(null)
 
 const revoke = device => {
     revoking.value = device.id
-    router.delete(editorRoute('devices.destroy', { user: props.reader.user_id, device: device.id }), {
+    router.delete(route('editor.devices.destroy', { user: props.reader.user_id, device: device.id }), {
         preserveScroll: true,
         onFinish: () => { revoking.value = null },
     })
@@ -46,7 +43,7 @@ const revoke = device => {
 
 const saveLimit = () => form
     .transform(data => ({ limit: data.limit === '' ? null : Number(data.limit) }))
-    .put(editorRoute('devices.limit', { user: props.reader.user_id }), { preserveScroll: true })
+    .put(route('editor.devices.limit', { user: props.reader.user_id }), { preserveScroll: true })
 </script>
 
 <template>

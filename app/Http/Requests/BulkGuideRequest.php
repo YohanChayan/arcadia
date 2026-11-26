@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
  * Which guides a bulk action on the guides list reaches: the ones ticked by id, or every guide
  * the list's filter matches — across all its pages — less any unticked after.
  *
- * Always this editor's language's guides only: an id of the other language matches nothing.
+ * Only guides in the language being edited: an id of the other language matches nothing.
  */
 class BulkGuideRequest extends FormRequest
 {

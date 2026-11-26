@@ -6,7 +6,6 @@ use App\Models\Guide;
 use App\Models\Note;
 use App\Models\Reader;
 use App\Services\GuidePresenter;
-use App\Services\Site\Site;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,9 +22,8 @@ use Inertia\Response;
  */
 class ReaderViewController
 {
-    public function __invoke(Guide $guide, Reader $reader, GuidePresenter $presenter, Site $site): Response
+    public function __invoke(Guide $guide, Reader $reader, GuidePresenter $presenter): Response
     {
-        abort_unless($guide->locale === app()->getLocale(), 404);
         abort_unless($reader->guide_id === $guide->id && $reader->user_id !== null, 404);
 
         $version = $guide->releasedVersion() ?? abort(404);
@@ -47,7 +45,7 @@ class ReaderViewController
                 ->get(['target_kind', 'target_key'])
                 ->map(fn (Note $note) => "{$note->target_kind}:{$note->target_key}")
                 ->unique()->values(),
-            'privacyUrl' => $site->privacyPath(),
+            'privacyUrl' => route('privacy', absolute: false),
             'pageTitle' => $guide->title,
             'noIndex' => true,
         ]);

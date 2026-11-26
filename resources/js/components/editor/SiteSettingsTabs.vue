@@ -9,13 +9,10 @@
  */
 import { Link } from '@inertiajs/vue3'
 import { Bot, FileWarning, HeartPulse, Mail, Store } from '@lucide/vue'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 defineProps({
     active: { type: String, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const tabs = [
     { key: 'host', route: 'settings.edit', icon: Store },
@@ -29,7 +26,7 @@ const tabs = [
 <template>
     <nav :aria-label="$t('editor.settings.tabs.label')"
          class="mb-5 inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-well p-1">
-        <Link v-for="tab in tabs" :key="tab.key" :href="editorRoute(tab.route)"
+        <Link v-for="tab in tabs" :key="tab.key" :href="route(`editor.${tab.route}`)"
               :aria-current="tab.key === active ? 'page' : undefined"
               class="inline-flex flex-none items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium text-ink-3 no-underline transition-[color,box-shadow] hover:text-ink aria-[current=page]:bg-raised-solid aria-[current=page]:text-ink aria-[current=page]:shadow-[var(--shadow-sm)]">
             <component :is="tab.icon" :size="16" aria-hidden="true" />

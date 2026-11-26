@@ -17,13 +17,10 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 defineProps({
     templates: { type: Array, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const columns = computed(() => [
     { key: 'name', label: trans('editor.prompts.columns.name') },
@@ -35,7 +32,7 @@ const formatDate = iso => new Date(iso).toLocaleDateString(undefined, { day: 'nu
 
 const creating = ref(false)
 const form = useForm({ name: '', description: '' })
-const create = () => form.post(editorRoute('prompts.store'))
+const create = () => form.post(route('editor.prompts.store'))
 </script>
 
 <template>
@@ -58,7 +55,7 @@ const create = () => form.post(editorRoute('prompts.store'))
                    :empty-hint="$t('editor.prompts.empty.hint')">
             <template #row="{ row }">
                 <td class="px-4 py-3 align-top">
-                    <Link :href="editorRoute('prompts.show', row.id)" class="font-medium text-ink no-underline hover:text-accent">{{ row.name }}</Link>
+                    <Link :href="route('editor.prompts.show', row.id)" class="font-medium text-ink no-underline hover:text-accent">{{ row.name }}</Link>
                     <p v-if="row.description" class="mt-0.5 mb-0 line-clamp-2 text-xs text-ink-4">{{ row.description }}</p>
                 </td>
                 <td class="px-4 py-3 align-top text-right font-mono text-sm tabular-nums text-ink-3">{{ row.versions_count }}</td>

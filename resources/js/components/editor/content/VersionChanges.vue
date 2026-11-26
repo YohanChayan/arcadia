@@ -20,8 +20,8 @@ defineProps({
 const content = inject('content')
 
 const form = useForm({ kind: content.kinds.changes[0]?.value, title: '', notes: '' })
-const add = () => form.post(content.route('changes'), { preserveScroll: true, onSuccess: () => form.reset('title', 'notes') })
-const remove = change => router.delete(content.route('change', change.id), { preserveScroll: true })
+const add = () => form.post(route('editor.versions.changes.store', { guide: content.guideId }), { preserveScroll: true, onSuccess: () => form.reset('title', 'notes') })
+const remove = change => router.delete(route('editor.versions.changes.destroy', { guide: content.guideId, change: change.id }), { preserveScroll: true })
 </script>
 
 <template>

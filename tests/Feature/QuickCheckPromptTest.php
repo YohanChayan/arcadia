@@ -54,7 +54,7 @@ class QuickCheckPromptTest extends TestCase
     {
         $template = PromptTemplate::query()->where('name', PromptTemplate::QUICK_CHECK)->sole();
 
-        return $this->postJson("/es/editor/prompts/{$template->id}/fill", [
+        return $this->postJson("/editor/prompts/{$template->id}/fill", [
             'version_id' => $template->latestVersion()->id,
             'values' => ['title' => 'Excel', 'level' => 'basic', 'language' => 'es', 'questions' => '1 o 2'],
             ...$extra,
@@ -92,13 +92,13 @@ class QuickCheckPromptTest extends TestCase
         $template->update(['name' => 'Copia']);
         $template->latestVersion()->update(['frozen_at' => null]);
 
-        $this->post("/es/editor/prompts/{$template->id}/variables", ['name' => PromptRenderer::CONTENT, 'label' => 'x', 'type' => 'text'])
+        $this->post("/editor/prompts/{$template->id}/variables", ['name' => PromptRenderer::CONTENT, 'label' => 'x', 'type' => 'text'])
             ->assertSessionHasErrors('name');
     }
 
     public function test_the_content_screen_offers_it_filled_from_the_guide(): void
     {
-        $this->get("/es/editor/guides/{$this->guide->id}/content")->assertInertia(fn ($page) => $page
+        $this->get("/editor/guides/{$this->guide->id}/content")->assertInertia(fn ($page) => $page
             ->where('activityPrompts.0.family', 'quick_check')
             ->where('activityPrompts.0.prompt.name', PromptTemplate::QUICK_CHECK)
             ->where('activityPrompts.0.values', ['title' => 'Excel', 'level' => 'basic', 'language' => 'es']));

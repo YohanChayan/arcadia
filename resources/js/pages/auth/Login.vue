@@ -2,7 +2,7 @@
 /**
  * Arcadia's sign-in. Readers continue with Google — one tap, no form, no password — and come back
  * to the guide they tapped (`Auth\GoogleController`). Fortify's `/login` renders it
- * (`Site::loginPage()`).
+ * (`FortifyServiceProvider`).
  *
  * Email and password, folded under the Google button, is the second way in — the owner's, and
  * since 2026-10-15 any reader's who would rather not use Google: "forgot your password?" sits
@@ -36,7 +36,7 @@ import { passkeyRegisteredHere } from '@/lib/passkey-device'
 const props = defineProps({
     pageTitle: String,
     noIndex: Boolean,
-    // Arcadia's link preview — every shared guide link previews as this page (`Site::preview()`).
+    // Arcadia's link preview — every shared guide link previews as this page (shared by `HandleInertiaRequests`).
     ogImage: String,
     ogImageAlt: String,
     siteName: String,

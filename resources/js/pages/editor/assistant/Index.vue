@@ -25,14 +25,12 @@ import EditorTitle from '@/components/editor/EditorTitle.vue';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAssistantMetrics } from '@/composables/useAssistantMetrics';
-import { useEditorRoute } from '@/composables/useEditorRoute.js';
 import { turnLabel } from '@/lib/assistant-format';
 import type { AssistantMetricsTab, AssistantPageProps } from '@/types';
 
 const props = defineProps<AssistantPageProps>();
 
-const editorRoute = useEditorRoute();
-const messagesUrl = editorRoute('assistant.messages');
+const messagesUrl = route('editor.assistant.messages');
 
 const { turns, selected, turn, conversions, totals, record, clear } =
     useAssistantMetrics();

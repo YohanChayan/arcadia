@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ class ReaderNameTest extends TestCase
         parent::setUp();
 
         config(['app.url' => 'https://arcadia.yhndevside.com']);
+        URL::forceScheme('https');
 
         $this->guide = Guide::create(['locale' => 'es', 'title' => 'Excel', 'level' => Level::BASIC, 'greeting' => 'Hola {nombre}, esta es tu ruta.']);
         $this->guide->latestVersion()->stages()->create(['title' => 'Etapa 1', 'position' => 1]);
@@ -44,7 +46,7 @@ class ReaderNameTest extends TestCase
 
     private function readers(): string
     {
-        return "/es/editor/guides/{$this->guide->id}/readers";
+        return "/editor/guides/{$this->guide->id}/readers";
     }
 
     public function test_the_owner_names_a_reader_when_adding_them_and_changes_it_later(): void
@@ -95,12 +97,12 @@ class ReaderNameTest extends TestCase
     {
         $ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com']);
         $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $ana->id, 'name' => 'María']);
-        $link = '/guia/'.$this->guide->link_token;
+        $link = '/guide/'.$this->guide->link_token;
 
         $this->get($link)->assertInertia(fn ($page) => $page->where('readerName', null));
 
         // The owner's preview as that reader greets them as the reader will be.
-        $this->get("/es/editor/guides/{$this->guide->id}/preview?reader={$reader->id}")
+        $this->get("/editor/guides/{$this->guide->id}/preview?reader={$reader->id}")
             ->assertInertia(fn ($page) => $page->where('readerName', 'María'));
 
         $this->actingAs($ana)->get($link)->assertInertia(fn ($page) => $page

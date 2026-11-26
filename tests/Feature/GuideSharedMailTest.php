@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ class GuideSharedMailTest extends TestCase
         parent::setUp();
 
         config(['app.url' => 'https://arcadia.yhndevside.com']);
+        URL::forceScheme('https');
         Mail::fake();
 
         $this->actingAs(User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]));
@@ -47,7 +49,7 @@ class GuideSharedMailTest extends TestCase
 
     private function add(Guide $guide, string $email = 'ana@gmail.com', bool $notify = true)
     {
-        return $this->post("/es/editor/guides/{$guide->id}/readers", ['email' => $email, 'notify' => $notify]);
+        return $this->post("/editor/guides/{$guide->id}/readers", ['email' => $email, 'notify' => $notify]);
     }
 
     public function test_a_reader_added_to_a_guide_they_can_open_is_told_at_once(): void
@@ -61,7 +63,7 @@ class GuideSharedMailTest extends TestCase
 
             return $mail->hasTo('ana@gmail.com')
                 && ! $mail->accessGranted
-                && str_contains($html, 'https://arcadia.yhndevside.com/guia/'.$guide->link_token)
+                && str_contains($html, 'https://arcadia.yhndevside.com/guide/'.$guide->link_token)
                 && str_contains($html, 'ana@gmail.com')
                 && str_contains($mail->build()->subject, 'Excel para el trabajo');
         });
@@ -77,7 +79,7 @@ class GuideSharedMailTest extends TestCase
         Mail::assertNothingSent();
 
         // The first release publishes it: whoever was waiting is told, and only them.
-        $this->post("/es/editor/guides/{$guide->id}/versions/release");
+        $this->post("/editor/guides/{$guide->id}/versions/release");
 
         Mail::assertSent(GuideSharedMail::class, 1);
         Mail::assertSent(GuideSharedMail::class, fn ($mail) => $mail->hasTo('ana@gmail.com'));
@@ -91,7 +93,7 @@ class GuideSharedMailTest extends TestCase
         $this->add($guide);
         Mail::assertNothingSent();
 
-        $this->put("/es/editor/guides/{$guide->id}", ['title' => $guide->title, 'level' => 'basic', 'status' => 'published']);
+        $this->put("/editor/guides/{$guide->id}", ['title' => $guide->title, 'level' => 'basic', 'status' => 'published']);
 
         Mail::assertSent(GuideSharedMail::class, fn ($mail) => $mail->hasTo('ana@gmail.com'));
     }
@@ -103,11 +105,11 @@ class GuideSharedMailTest extends TestCase
 
         // Removed and added back: already told, not told again.
         $reader = Reader::sole();
-        $this->delete("/es/editor/guides/{$guide->id}/readers/{$reader->id}");
+        $this->delete("/editor/guides/{$guide->id}/readers/{$reader->id}");
         $this->add($guide);
         Mail::assertSent(GuideSharedMail::class, 1);
 
-        $this->post("/es/editor/guides/{$guide->id}/readers/{$reader->id}/notify")
+        $this->post("/editor/guides/{$guide->id}/readers/{$reader->id}/notify")
             ->assertSessionHas('success', __('editor.readers.flash.resent', ['email' => 'ana@gmail.com']));
         Mail::assertSent(GuideSharedMail::class, 2);
     }
@@ -117,7 +119,7 @@ class GuideSharedMailTest extends TestCase
         $guide = $this->guide(readable: false);
         $this->add($guide);
 
-        $this->post("/es/editor/guides/{$guide->id}/readers/".Reader::sole()->id.'/notify')
+        $this->post("/editor/guides/{$guide->id}/readers/".Reader::sole()->id.'/notify')
             ->assertSessionHas('error', __('editor.readers.flash.not_readable'));
         Mail::assertNothingSent();
     }
@@ -128,7 +130,7 @@ class GuideSharedMailTest extends TestCase
         $other = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'bob@gmail.com']);
         $request = $guide->accessRequests()->create(['user_id' => $other->id]);
 
-        $this->post("/es/editor/guides/{$guide->id}/access-requests/{$request->id}");
+        $this->post("/editor/guides/{$guide->id}/access-requests/{$request->id}");
 
         Mail::assertSent(GuideSharedMail::class, fn ($mail) => $mail->hasTo('bob@gmail.com') && $mail->accessGranted);
     }
@@ -139,7 +141,7 @@ class GuideSharedMailTest extends TestCase
         $this->add($guide);
         $this->add($guide, 'bob@gmail.com', notify: false);
 
-        $this->get("/es/editor/guides/{$guide->id}/readers")
+        $this->get("/editor/guides/{$guide->id}/readers")
             ->assertInertia(fn ($page) => $page
                 ->where('readable', true)
                 ->whereNot('readers.0.notified_at', null)

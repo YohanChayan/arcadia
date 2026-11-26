@@ -23,7 +23,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     guide: { type: Object, default: null },
@@ -37,7 +36,6 @@ const props = defineProps({
     submitLabel: { type: String, required: true },
 })
 
-const editorRoute = useEditorRoute()
 const isEdit = props.guide !== null
 
 // reka's Select cannot hold null or an empty string, so "no category" travels as `none`
@@ -91,8 +89,8 @@ const submit = () => {
     })
 
     return isEdit
-        ? form.transform(payload).put(editorRoute('guides.update', props.guide.id))
-        : form.transform(payload).post(editorRoute('guides.store'))
+        ? form.transform(payload).put(route('editor.guides.update', props.guide.id))
+        : form.transform(payload).post(route('editor.guides.store'))
 }
 </script>
 
@@ -212,7 +210,7 @@ const submit = () => {
 
         <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-rule pt-6">
             <Button type="submit" variant="brand" size="lg" :disabled="form.processing">{{ submitLabel }}</Button>
-            <Link :href="editorRoute('guides.index')" :class="buttonVariants({ variant: 'outline', size: 'lg' })" class="no-underline">
+            <Link :href="route('editor.guides.index')" :class="buttonVariants({ variant: 'outline', size: 'lg' })" class="no-underline">
                 <ArrowLeft :size="15" aria-hidden="true" />
                 {{ $t('editor.common.cancel') }}
             </Link>

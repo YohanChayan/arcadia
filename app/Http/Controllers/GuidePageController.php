@@ -21,7 +21,6 @@ use App\Services\GuidePresenter;
 use App\Services\GuideProgressSummary;
 use App\Services\GuideVisits;
 use App\Services\MotivationPicker;
-use App\Services\Site\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,9 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
  * A guide, opened by its link — the catalogue's cards open it too, while it is open for enrollment
  * (ADR 0023).
  *
- * Only a published guide of this site's language, and only its latest released version: a draft
- * is never shown to a reader. Anything else — a wrong or rotated token, a draft, the other
- * language's guide — is the same 404, so a link says nothing about what else exists.
+ * Only a published guide, in its own language whatever the URL's, and only its latest released
+ * version: a draft is never shown to a reader. Anything else — a wrong or rotated token, a draft —
+ * is the same 404, so a link says nothing about what else exists.
  *
  * **Read only by its readers, signed in** (2026-10-15). The link is the guide's address, not
  * its permission. **Anyone else is shown what it is about** (ADR 0022, 2026-10-18), on the
@@ -55,13 +54,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class GuidePageController
 {
-    public function __invoke(Request $request, string $token, Site $site, GuidePresenter $presenter, GuidePresentation $presentation, GuideVisits $visits, RecogniseDevice $devices, GuideProgressSummary $summary, MotivationPicker $motivation): Response|RedirectResponse
+    public function __invoke(Request $request, string $token, GuidePresenter $presenter, GuidePresentation $presentation, GuideVisits $visits, RecogniseDevice $devices, GuideProgressSummary $summary, MotivationPicker $motivation): Response|RedirectResponse
     {
         $guide = Guide::query()
             ->where('link_token', $token)
-            ->where('locale', $site->locale())
             ->where('status', GuideStatus::PUBLISHED)
             ->firstOrFail();
+
+        // A guide's link opens in the guide's language, whichever slug it came in on.
+        app()->setLocale($guide->locale);
 
         $version = $guide->releasedVersion() ?? abort(404);
 
@@ -75,7 +76,7 @@ class GuidePageController
                 return redirect()->route('login');
             }
 
-            return $this->presentation($request, $site, $guide, $presentation, $visits, 'sign_in');
+            return $this->presentation($request, $guide, $presentation, $visits, 'sign_in');
         }
 
         // An email-and-password account reads nothing until it proves its email, then comes back.
@@ -84,10 +85,10 @@ class GuidePageController
         }
 
         $reader = $guide->readers()->withTrashed()->where('user_id', $user->id)->first();
-        $owner = $site->roleOf($user)?->alias === 'admin';
+        $owner = $user->membershipRole()?->alias === 'admin';
 
         if (! $owner && ($reader === null || $reader->trashed())) {
-            return $this->presentation($request, $site, $guide, $presentation, $visits, $this->stateFor($request, $guide, $reader));
+            return $this->presentation($request, $guide, $presentation, $visits, $this->stateFor($request, $guide, $reader));
         }
 
         if ($refused = $devices->check($request)) {
@@ -104,24 +105,24 @@ class GuidePageController
             'pageTitle' => $guide->title,
             // Shared by link, never listed: nothing here for a search engine.
             'noIndex' => true,
-            'canonicalUrl' => $site->guideUrl($token),
-            'privacyUrl' => $site->privacyPath(),
+            'canonicalUrl' => route('guide', $token),
+            'privacyUrl' => route('privacy', absolute: false),
             'appearance' => $reader
                 ? $reader->appearanceTokens()
                 : Appearance::tokens($guide->default_palette, $guide->default_accent),
             'readerAppearance' => $reader ? [
                 'palette' => ($reader->palette ?? Palette::ARCADIA)->value,
                 'accent' => ($reader->accent ?? Accent::OWN)->value,
-                'saveUrl' => route("{$site->locale()}.reader.appearance", $reader),
+                'saveUrl' => route('reader.appearance', $reader),
                 'options' => Appearance::options(),
             ] : null,
             // A reader's ticks are on their account, so the server renders them. The owner reading
             // as-is ticks for the visit only: they are not a reader of it.
             'progress' => $reader ? [
                 'ticked' => $reader->tickedKeys(),
-                'saveUrl' => route("{$site->locale()}.reader.progress", $reader),
+                'saveUrl' => route('reader.progress', $reader),
                 // Where a quick check is answered: a right answer ticks its line there.
-                'checkUrl' => route("{$site->locale()}.reader.check", $reader),
+                'checkUrl' => route('reader.check', $reader),
                 // Only beside a reader's progress: the owner and the preview never see a stage locked.
                 'unlockInOrder' => $guide->unlock_in_order,
             ] : null,
@@ -129,7 +130,7 @@ class GuidePageController
             'notes' => $reader ? [
                 'list' => Note::query()->where('user_id', $reader->user_id)->where('guide_id', $reader->guide_id)
                     ->oldest()->get()->map(fn (Note $note) => $note->toReader()),
-                'storeUrl' => route("{$site->locale()}.reader.notes.store", $reader),
+                'storeUrl' => route('reader.notes.store', $reader),
                 'maxLength' => Note::MAX_LENGTH,
             ] : null,
             // Their answers to the flip cards — known or not yet, and when — and where to save one.
@@ -138,9 +139,9 @@ class GuidePageController
                 'states' => ActivityState::query()->where('user_id', $reader->user_id)->where('guide_id', $reader->guide_id)
                     ->where('family', ActivityFamily::FLIP_CARDS->value)->get()
                     ->mapWithKeys(fn (ActivityState $state) => [$state->target_key => ['state' => $state->state, 'at' => $state->updated_at]]),
-                'saveUrl' => route("{$site->locale()}.reader.cards", $reader),
+                'saveUrl' => route('reader.cards', $reader),
             ] : null,
-            'myGuidesUrl' => $reader ? $site->readerPath() : null,
+            'myGuidesUrl' => $reader ? route('reader.home', absolute: false) : null,
             // What the greeting calls them, highlighted. None for the owner reading as-is.
             'readerName' => $reader?->displayName(),
             'motivation' => $reader ? $this->motivationOnce($request, $guide, $reader, $version, $summary, $motivation) : null,
@@ -192,7 +193,7 @@ class GuidePageController
      * What the guide is about, and what this visitor can do about it — never what is in it. A 200,
      * so a link's preview is fetched from it.
      */
-    private function presentation(Request $request, Site $site, Guide $guide, GuidePresentation $presentation, GuideVisits $visits, string $state): Response
+    private function presentation(Request $request, Guide $guide, GuidePresentation $presentation, GuideVisits $visits, string $state): Response
     {
         $user = $request->user();
 
@@ -202,13 +203,13 @@ class GuidePageController
         }
 
         return Inertia::render('GuidePresentation', [
-            ...$presentation->present($guide, $site),
+            ...$presentation->present($guide),
             'state' => $state,
             // The way in for a signed-out visitor; for an account, which one it is.
             'signInUrl' => $user ? null : $request->url().'?signin=1',
             'email' => $user?->email,
-            'myGuidesUrl' => $user && $site->roleOf($user)?->alias === 'reader' ? $site->readerPath() : null,
-            'accessUrl' => $state === 'open' ? route("{$site->locale()}.guide.access", $guide->link_token) : null,
+            'myGuidesUrl' => $user && $user->membershipRole()?->alias === 'reader' ? route('reader.home', absolute: false) : null,
+            'accessUrl' => $state === 'open' ? route('guide.access', $guide->link_token) : null,
             'messageMax' => AccessRequest::MAX_MESSAGE,
             'preview' => false,
         ])->toResponse($request);

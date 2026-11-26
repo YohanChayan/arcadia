@@ -38,7 +38,7 @@ class AssistantChatTest extends TestCase
         config(['assistant.provider' => 'gemini', 'ai.providers.gemini.key' => null]);
 
         $this->actingAs($this->owner)
-            ->get(route('es.editor.assistant.index'))
+            ->get(route('editor.assistant.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('editor/assistant/Index')
@@ -48,7 +48,7 @@ class AssistantChatTest extends TestCase
 
         config(['ai.providers.gemini.key' => 'a-key']);
 
-        $this->get(route('es.editor.assistant.index'))
+        $this->get(route('editor.assistant.index'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('hasKey', true));
     }
 
@@ -57,7 +57,7 @@ class AssistantChatTest extends TestCase
         Planner::fake([['engagement' => 61, 'accepted_guide_id' => null, 'offer_guide_id' => null]]);
         Speaker::fake(['Hola, ¿qué quieres aprender?']);
 
-        $response = $this->actingAs($this->owner)->postJson(route('es.editor.assistant.messages'), ['message' => '  Hola  ']);
+        $response = $this->actingAs($this->owner)->postJson(route('editor.assistant.messages'), ['message' => '  Hola  ']);
 
         $response->assertOk()
             ->assertHeader('Content-Type', 'text/event-stream; charset=utf-8')
@@ -84,10 +84,10 @@ class AssistantChatTest extends TestCase
         ]);
         Speaker::fake(['Uno', 'Dos']);
 
-        $first = $this->events($this->actingAs($this->owner)->postJson(route('es.editor.assistant.messages'), ['message' => 'Hola']));
+        $first = $this->events($this->actingAs($this->owner)->postJson(route('editor.assistant.messages'), ['message' => 'Hola']));
         $conversationId = $first[0]['data']['conversation_id'];
 
-        $this->events($this->postJson(route('es.editor.assistant.messages'), ['message' => 'Excel', 'conversation_id' => $conversationId]));
+        $this->events($this->postJson(route('editor.assistant.messages'), ['message' => 'Excel', 'conversation_id' => $conversationId]));
 
         $this->assertSame(1, Conversation::count());
         $this->assertSame(2, Conversation::sole()->turns()->count());
@@ -98,7 +98,7 @@ class AssistantChatTest extends TestCase
         $theirs = Conversation::create(['channel' => 'web', 'locale' => 'es', 'user_id' => $this->admin()->id]);
 
         $this->actingAs($this->owner)
-            ->postJson(route('es.editor.assistant.messages'), ['message' => 'Hola', 'conversation_id' => $theirs->id])
+            ->postJson(route('editor.assistant.messages'), ['message' => 'Hola', 'conversation_id' => $theirs->id])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('conversation_id');
 
@@ -110,7 +110,7 @@ class AssistantChatTest extends TestCase
         $console = Conversation::create(['channel' => 'console', 'locale' => 'es', 'user_id' => $this->owner->id]);
 
         $this->actingAs($this->owner)
-            ->postJson(route('es.editor.assistant.messages'), ['message' => 'Hola', 'conversation_id' => $console->id])
+            ->postJson(route('editor.assistant.messages'), ['message' => 'Hola', 'conversation_id' => $console->id])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('conversation_id');
 
@@ -120,7 +120,7 @@ class AssistantChatTest extends TestCase
     public function test_a_malformed_conversation_id_is_refused(): void
     {
         $this->actingAs($this->owner)
-            ->postJson(route('es.editor.assistant.messages'), ['message' => 'Hola', 'conversation_id' => 'not-a-ulid'])
+            ->postJson(route('editor.assistant.messages'), ['message' => 'Hola', 'conversation_id' => 'not-a-ulid'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('conversation_id');
 
@@ -130,10 +130,10 @@ class AssistantChatTest extends TestCase
     public function test_an_empty_or_overlong_message_is_refused(): void
     {
         $this->actingAs($this->owner)
-            ->postJson(route('es.editor.assistant.messages'), ['message' => '   '])
+            ->postJson(route('editor.assistant.messages'), ['message' => '   '])
             ->assertJsonValidationErrors('message');
 
-        $this->postJson(route('es.editor.assistant.messages'), ['message' => str_repeat('a', 2001)])
+        $this->postJson(route('editor.assistant.messages'), ['message' => str_repeat('a', 2001)])
             ->assertJsonValidationErrors('message');
     }
 
@@ -142,9 +142,9 @@ class AssistantChatTest extends TestCase
         $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => now(), 'email_verified_at' => now()]);
 
         $this->actingAs($reader)
-            ->postJson(route('es.editor.assistant.messages'), ['message' => 'Hola'])
+            ->postJson(route('editor.assistant.messages'), ['message' => 'Hola'])
             ->assertForbidden();
-        $this->get(route('es.editor.assistant.index'))->assertForbidden();
+        $this->get(route('editor.assistant.index'))->assertForbidden();
 
         $this->assertSame(0, Conversation::count());
     }

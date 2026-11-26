@@ -48,7 +48,7 @@ class GuideImageTest extends TestCase
 
     private function imagesUrl(?Guide $guide = null, ?string $slot = null): string
     {
-        return '/es/editor/guides/'.($guide ?? $this->guide)->id.'/images'.($slot ? "/{$slot}" : '');
+        return '/editor/guides/'.($guide ?? $this->guide)->id.'/images'.($slot ? "/{$slot}" : '');
     }
 
     private function upload(UploadedFile $file, ?Guide $guide = null)
@@ -252,13 +252,14 @@ class GuideImageTest extends TestCase
         Storage::disk(GuideImage::DISK)->assertMissing($directory);
     }
 
-    public function test_an_unknown_slot_or_another_languages_guide_is_not_found(): void
+    public function test_an_unknown_slot_is_not_found_and_the_other_languages_guide_is_reached_by_its_id(): void
     {
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel at work', 'level' => Level::BASIC]);
 
         $this->post($this->imagesUrl(slot: 'poster'), ['image' => UploadedFile::fake()->image('cover.png', 1536, 1024)])->assertNotFound();
-        $this->get($this->imagesUrl($english))->assertNotFound();
-        $this->upload(UploadedFile::fake()->image('cover.png', 1536, 1024), $english)->assertNotFound();
+        $this->get($this->imagesUrl($english))->assertOk();
+        $this->upload(UploadedFile::fake()->image('cover.png', 1536, 1024), $english)->assertSessionHasNoErrors();
+        $this->assertSame(1, $english->images()->count());
     }
 
     public function test_a_reader_cannot_reach_the_images_screen(): void
@@ -283,13 +284,13 @@ class GuideImageTest extends TestCase
         $reader = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com', 'email_verified_at' => now()]);
         $this->guide->readers()->create(['email' => $reader->email, 'user_id' => $reader->id]);
 
-        $this->actingAs($reader)->get('/guia/'.$this->guide->link_token)
+        $this->actingAs($reader)->get('/guide/'.$this->guide->link_token)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Guide')
                 ->where('guide.cover', ['url' => $image->url('hero'), 'width' => 1600, 'height' => 900]));
 
-        $this->get('/es/mis-guias')
+        $this->get('/my-guides')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('guides.0.cover', $image->url('thumb')));
     }
@@ -299,7 +300,7 @@ class GuideImageTest extends TestCase
         $this->guide->update(['status' => GuideStatus::PUBLISHED]);
         $this->guide->latestVersion()->release();
 
-        $this->get("/es/editor/guides/{$this->guide->id}/preview")
+        $this->get("/editor/guides/{$this->guide->id}/preview")
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('guide.cover', null));
     }

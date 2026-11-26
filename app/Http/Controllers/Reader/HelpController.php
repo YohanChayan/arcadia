@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Reader;
 
 use App\Services\Devices;
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,10 +14,10 @@ use Inertia\Response;
  */
 class HelpController
 {
-    public function __invoke(Request $request, Site $site, Devices $devices): Response
+    public function __invoke(Request $request, Devices $devices): Response
     {
         return Inertia::render('reader/Help', [
-            'contactEmail' => $site->contactEmail(),
+            'contactEmail' => config('site.contact_email'),
             'deviceLimit' => $devices->limitFor($request->user()),
             'pageTitle' => __('help.meta.title'),
             'noIndex' => true,

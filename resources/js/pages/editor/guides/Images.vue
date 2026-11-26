@@ -29,7 +29,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { Spinner } from '@/components/ui/spinner'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     // { id, title, pitch }
@@ -48,8 +47,6 @@ const props = defineProps({
     slots: { type: Array, required: true },
 })
 
-const editorRoute = useEditorRoute()
-
 // Which prompt's popup is open.
 const prompting = ref(false)
 const flyering = ref(false)
@@ -57,7 +54,7 @@ const flyering = ref(false)
 const pitchForm = useForm({ pitch: props.guide.pitch ?? '' })
 
 // Saved, the saved text is the new baseline, so the button waits for the next change.
-const savePitch = () => pitchForm.put(editorRoute('presentation.update', { guide: props.guide.id }), {
+const savePitch = () => pitchForm.put(route('editor.presentation.update', { guide: props.guide.id }), {
     preserveScroll: true,
     onSuccess: () => pitchForm.defaults(),
 })
@@ -72,7 +69,7 @@ const dropping = ref(null)
 const isFull = slot => slot.max_images > 1 && slot.images.length >= slot.max_images
 
 const send = (slot, file) => new Promise(resolve => {
-    router.post(editorRoute('images.store', { guide: props.guide.id, slot: slot.slot }), { image: file }, {
+    router.post(route('editor.images.store', { guide: props.guide.id, slot: slot.slot }), { image: file }, {
         preserveScroll: true,
         preserveState: true,
         forceFormData: true,
@@ -118,7 +115,7 @@ const removing = ref(false)
 
 const confirmRemove = () => {
     removing.value = true
-    router.delete(editorRoute('images.destroy', { guide: props.guide.id, image: pendingRemove.value.id }), {
+    router.delete(route('editor.images.destroy', { guide: props.guide.id, image: pendingRemove.value.id }), {
         preserveScroll: true,
         onFinish: () => {
             removing.value = false
@@ -148,7 +145,7 @@ const formatSize = bytes => bytes >= 1024 * 1024
                     <Megaphone :size="16" aria-hidden="true" />
                     {{ $t('editor.images.flyer.open') }}
                 </Button>
-                <a :href="editorRoute('presentation.preview', { guide: guide.id })" target="_blank" rel="noopener"
+                <a :href="route('editor.presentation.preview', { guide: guide.id })" target="_blank" rel="noopener"
                    :class="buttonVariants({ variant: 'outline' })" class="no-underline">
                     <Eye :size="16" aria-hidden="true" />
                     {{ $t('editor.images.preview') }}

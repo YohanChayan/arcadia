@@ -56,7 +56,7 @@ class GuideBulkActionTest extends TestCase
         $ready->update(['status' => GuideStatus::PUBLISHED]);
         $empty = $this->guide('Vacía');
 
-        $this->postJson('/es/editor/guides/bulk/preview', ['action' => 'publish', 'ids' => [$pending->id, $released->id, $ready->id, $empty->id]])
+        $this->postJson('/editor/guides/bulk/preview', ['action' => 'publish', 'ids' => [$pending->id, $released->id, $ready->id, $empty->id]])
             ->assertOk()
             ->assertJsonPath('total', 4)
             ->assertJsonPath('groups.releases_draft.titles', ['Borrador con contenido'])
@@ -76,7 +76,7 @@ class GuideBulkActionTest extends TestCase
         $this->withContent($updated);
         $empty = $this->guide('Vacía');
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'publish', 'ids' => [$pending->id, $updated->id, $empty->id]])
+        $this->post('/editor/guides/bulk', ['action' => 'publish', 'ids' => [$pending->id, $updated->id, $empty->id]])
             ->assertRedirect()
             ->assertSessionHas('success', implode(' ', [
                 trans_choice('editor.guides.bulk.flash.published', 2, ['count' => 2]),
@@ -96,7 +96,7 @@ class GuideBulkActionTest extends TestCase
         $guide = $this->withContent($this->guide('Excel'));
         $reader = $guide->readers()->create(['email' => 'ana@gmail.com']);
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'publish', 'ids' => [$guide->id]]);
+        $this->post('/editor/guides/bulk', ['action' => 'publish', 'ids' => [$guide->id]]);
 
         $this->assertNotNull($reader->fresh()->notified_at);
     }
@@ -107,7 +107,7 @@ class GuideBulkActionTest extends TestCase
         $other = $this->guide('Word');
         $english = $this->guide('Excel in English', 'en');
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'delete', 'all' => true, 'search' => 'Excel', 'except' => [$guides->first()->id]])
+        $this->post('/editor/guides/bulk', ['action' => 'delete', 'all' => true, 'search' => 'Excel', 'except' => [$guides->first()->id]])
             ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.deleted', 13, ['count' => 13]));
 
         $this->assertSame(
@@ -120,7 +120,7 @@ class GuideBulkActionTest extends TestCase
     {
         $guide = $this->withContent($this->guide('Excel'));
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'delete', 'ids' => [$guide->id]]);
+        $this->post('/editor/guides/bulk', ['action' => 'delete', 'ids' => [$guide->id]]);
 
         $this->assertModelMissing($guide);
         $this->assertSame(0, Version::where('guide_id', $guide->id)->count());
@@ -133,7 +133,7 @@ class GuideBulkActionTest extends TestCase
         $published->update(['status' => GuideStatus::PUBLISHED]);
         $draft = $this->guide('Borrador');
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'draft', 'ids' => [$published->id, $draft->id]])
+        $this->post('/editor/guides/bulk', ['action' => 'draft', 'ids' => [$published->id, $draft->id]])
             ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.drafted', 1, ['count' => 1]));
 
         $this->assertSame(GuideStatus::DRAFT, $published->fresh()->status);
@@ -155,7 +155,7 @@ class GuideBulkActionTest extends TestCase
         $listed->update(['open_for_enrollment' => true]);
         $draft = $this->guide('Borrador');
 
-        $this->postJson('/es/editor/guides/bulk/preview', ['action' => 'list', 'ids' => [$closed->id, $listed->id, $draft->id]])
+        $this->postJson('/editor/guides/bulk/preview', ['action' => 'list', 'ids' => [$closed->id, $listed->id, $draft->id]])
             ->assertOk()
             ->assertJsonPath('total', 3)
             ->assertJsonPath('groups.lists.titles', ['Cerrada'])
@@ -169,7 +169,7 @@ class GuideBulkActionTest extends TestCase
         $linkOnly->update(['open_for_enrollment' => true, 'in_catalogue' => false]);
         $draft = $this->guide('Borrador');
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'list', 'ids' => [$linkOnly->id, $draft->id]])
+        $this->post('/editor/guides/bulk', ['action' => 'list', 'ids' => [$linkOnly->id, $draft->id]])
             ->assertSessionHas('success', implode(' ', [
                 trans_choice('editor.guides.bulk.flash.listed', 1, ['count' => 1]),
                 trans_choice('editor.guides.bulk.flash.awaiting', 1, ['count' => 1]),
@@ -185,7 +185,7 @@ class GuideBulkActionTest extends TestCase
         $guide = $this->readable($this->guide('Listada'));
         $guide->update(['open_for_enrollment' => true]);
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'unlist', 'ids' => [$guide->id]])
+        $this->post('/editor/guides/bulk', ['action' => 'unlist', 'ids' => [$guide->id]])
             ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.unlisted', 1, ['count' => 1]));
 
         $this->assertFalse(Guide::listed()->exists());
@@ -196,7 +196,7 @@ class GuideBulkActionTest extends TestCase
     {
         $english = $this->guide('Excel', 'en');
 
-        $this->post('/es/editor/guides/bulk', ['action' => 'delete', 'ids' => [$english->id]])
+        $this->post('/editor/guides/bulk', ['action' => 'delete', 'ids' => [$english->id]])
             ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.deleted', 0, ['count' => 0]));
 
         $this->assertModelExists($english);
@@ -206,7 +206,7 @@ class GuideBulkActionTest extends TestCase
     {
         $guide = $this->guide('Excel');
 
-        $this->postJson('/es/editor/guides/bulk', ['action' => 'archive', 'ids' => [$guide->id]])
+        $this->postJson('/editor/guides/bulk', ['action' => 'archive', 'ids' => [$guide->id]])
             ->assertJsonValidationErrors('action');
     }
 }

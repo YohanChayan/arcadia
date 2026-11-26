@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -47,7 +48,7 @@ class GuideSignInGateTest extends TestCase
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     /** Google answers the callback with this account. */
@@ -71,6 +72,7 @@ class GuideSignInGateTest extends TestCase
     {
         // The callback is an absolute URL on Arcadia's configured host; pin production's scheme.
         config(['app.url' => 'https://arcadia.yhndevside.com']);
+        URL::forceScheme('https');
 
         $provider = Mockery::mock(GoogleProvider::class);
         $provider->shouldReceive('redirectUrl')->once()->with('https://arcadia.yhndevside.com/auth/google/callback')->andReturnSelf();
@@ -90,7 +92,7 @@ class GuideSignInGateTest extends TestCase
         $this->get($this->link())->assertOk()->assertInertia(fn ($page) => $page
             ->component('GuidePresentation')
             ->where('state', 'sign_in')
-            ->where('signInUrl', fn ($url) => str_ends_with($url, '/guia/'.$this->guide->link_token.'?signin=1')));
+            ->where('signInUrl', fn ($url) => str_ends_with($url, '/guide/'.$this->guide->link_token.'?signin=1')));
         $this->get($this->link().'?signin=1')->assertRedirect('/login');
 
         $this->google('Ana@Gmail.com');
@@ -111,7 +113,7 @@ class GuideSignInGateTest extends TestCase
         $this->guide->readers()->create(['email' => 'ana@gmail.com']);
 
         $this->google('ana@gmail.com');
-        $this->get('/auth/google/callback')->assertRedirect('/es/mis-guias');
+        $this->get('/auth/google/callback')->assertRedirect('/my-guides');
     }
 
     public function test_a_google_sign_in_confirms_so_a_reader_with_no_password_may_add_a_passkey(): void
@@ -133,8 +135,8 @@ class GuideSignInGateTest extends TestCase
         $this->google('ana@gmail.com');
         $this->get('/auth/google/callback');
 
-        $this->get('/es/mis-guias')->assertInertia(fn ($page) => $page->where('offerPasskey', true));
-        $this->get('/es/mis-guias')->assertInertia(fn ($page) => $page->where('offerPasskey', false));
+        $this->get('/my-guides')->assertInertia(fn ($page) => $page->where('offerPasskey', true));
+        $this->get('/my-guides')->assertInertia(fn ($page) => $page->where('offerPasskey', false));
     }
 
     public function test_an_account_that_already_has_a_passkey_is_not_offered_one(): void
@@ -148,7 +150,7 @@ class GuideSignInGateTest extends TestCase
 
         $this->get('/auth/google/callback');
 
-        $this->get('/es/mis-guias')->assertInertia(fn ($page) => $page->where('offerPasskey', false));
+        $this->get('/my-guides')->assertInertia(fn ($page) => $page->where('offerPasskey', false));
     }
 
     public function test_without_a_google_sign_in_adding_a_passkey_still_asks_to_confirm(): void
@@ -163,14 +165,14 @@ class GuideSignInGateTest extends TestCase
         // Anyone may hold an Arcadia account since 2026-10-15; a guide still needs an assignment.
         $this->google('stranger@gmail.com');
 
-        $this->get('/auth/google/callback')->assertRedirect('/es/mis-guias');
+        $this->get('/auth/google/callback')->assertRedirect('/my-guides');
 
         $stranger = User::firstWhere('email', 'stranger@gmail.com');
         $this->assertAuthenticatedAs($stranger);
         $this->assertSame('reader', $stranger->membership->role->alias);
         $this->assertNull($stranger->approved_at);
 
-        $this->get('/es/mis-guias')->assertInertia(fn ($page) => $page->has('guides', 0));
+        $this->get('/my-guides')->assertInertia(fn ($page) => $page->has('guides', 0));
         $this->get($this->link())->assertOk()->assertInertia(fn ($page) => $page
             ->component('GuidePresentation')
             ->where('state', 'closed')
@@ -229,7 +231,7 @@ class GuideSignInGateTest extends TestCase
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['email' => 'owner@gmail.com', 'approved_at' => now()]);
 
         $this->google('owner@gmail.com');
-        $this->get('/auth/google/callback')->assertRedirect('/es/editor');
+        $this->get('/auth/google/callback')->assertRedirect('/editor');
 
         $this->assertAuthenticatedAs($owner);
     }
@@ -240,7 +242,7 @@ class GuideSignInGateTest extends TestCase
         $this->guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $reader->id])->delete();
 
         $this->google('ana@gmail.com');
-        $this->get('/auth/google/callback')->assertRedirect('/es/mis-guias');
+        $this->get('/auth/google/callback')->assertRedirect('/my-guides');
 
         $this->assertAuthenticatedAs($reader);
     }
@@ -269,7 +271,7 @@ class GuideSignInGateTest extends TestCase
                 ->component('GuidePresentation')
                 ->where('state', 'removed')
                 ->where('accessUrl', null)
-                ->where('myGuidesUrl', '/es/mis-guias')
+                ->where('myGuidesUrl', '/my-guides')
                 // What it is about, since ADR 0022; never what is in it.
                 ->where('guide.title', 'Excel para el trabajo')
                 ->missing('stages')
@@ -291,13 +293,13 @@ class GuideSignInGateTest extends TestCase
                 ->where('email', 'bob@gmail.com')
                 ->where('accessUrl', null)
                 ->missing('stages'));
-        $this->post($this->link().'/acceso')->assertForbidden();
+        $this->post($this->link().'/access')->assertForbidden();
 
         $this->guide->update(['open_for_enrollment' => true]);
         $this->get($this->link())->assertInertia(fn ($page) => $page->where('state', 'open'));
 
-        $this->post($this->link().'/acceso', ['message' => 'Hola'])->assertRedirect();
-        $this->post($this->link().'/acceso', ['message' => 'Otra vez'])->assertRedirect();
+        $this->post($this->link().'/access', ['message' => 'Hola'])->assertRedirect();
+        $this->post($this->link().'/access', ['message' => 'Otra vez'])->assertRedirect();
 
         $this->assertSame(1, AccessRequest::count());
         $this->assertSame('Hola', AccessRequest::sole()->message);
@@ -310,10 +312,10 @@ class GuideSignInGateTest extends TestCase
         $request = $this->guide->accessRequests()->create(['user_id' => $other->id]);
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->get("/es/editor/guides/{$this->guide->id}/readers")
+        $this->actingAs($owner)->get("/editor/guides/{$this->guide->id}/readers")
             ->assertInertia(fn ($page) => $page->where('accessRequests.0.email', 'bob@gmail.com'));
 
-        $this->post("/es/editor/guides/{$this->guide->id}/access-requests/{$request->id}")->assertRedirect();
+        $this->post("/editor/guides/{$this->guide->id}/access-requests/{$request->id}")->assertRedirect();
 
         // Kept, answered: the editor counts it (ADR 0022).
         $this->assertSame(AccessRequestStatus::APPROVED, $request->fresh()->status);
@@ -330,7 +332,7 @@ class GuideSignInGateTest extends TestCase
         $this->guide->update(['open_for_enrollment' => true]);
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->delete("/es/editor/guides/{$this->guide->id}/access-requests/{$request->id}")->assertRedirect();
+        $this->actingAs($owner)->delete("/editor/guides/{$this->guide->id}/access-requests/{$request->id}")->assertRedirect();
 
         $this->assertSame(AccessRequestStatus::DECLINED, $request->fresh()->status);
         $this->assertSame(0, $this->guide->readers()->count());
@@ -339,7 +341,7 @@ class GuideSignInGateTest extends TestCase
         $this->actingAs($other)->get($this->link())
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('state', 'declined')->where('accessUrl', null));
-        $this->post($this->link().'/acceso')->assertRedirect();
+        $this->post($this->link().'/access')->assertRedirect();
         $this->assertSame(AccessRequestStatus::DECLINED, $request->fresh()->status);
     }
 
@@ -350,7 +352,7 @@ class GuideSignInGateTest extends TestCase
         $reader->delete();
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->post("/es/editor/guides/{$this->guide->id}/readers", ['email' => 'ana@gmail.com'])
+        $this->actingAs($owner)->post("/editor/guides/{$this->guide->id}/readers", ['email' => 'ana@gmail.com'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(1, Reader::withTrashed()->count());

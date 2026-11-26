@@ -61,12 +61,12 @@ class GuideProgressTest extends TestCase
 
     private function link(): string
     {
-        return '/guia/'.$this->guide->link_token;
+        return '/guide/'.$this->guide->link_token;
     }
 
     private function saveUrl(?Reader $reader = null): string
     {
-        return '/es/mis-guias/'.($reader ?? $this->reader)->id.'/progress';
+        return '/my-guides/'.($reader ?? $this->reader)->id.'/progress';
     }
 
     private function tick(string $key, bool $done = true, ?User $as = null, ?Reader $reader = null)
@@ -83,7 +83,7 @@ class GuideProgressTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Guide')
                 ->where('progress.ticked', [$this->intro->key])
-                ->where('progress.saveUrl', url('/es/mis-guias/'.$this->reader->id.'/progress')));
+                ->where('progress.saveUrl', url('/my-guides/'.$this->reader->id.'/progress')));
     }
 
     public function test_a_line_is_ticked_and_cleared_and_a_repeat_changes_nothing(): void
@@ -165,7 +165,7 @@ class GuideProgressTest extends TestCase
         $this->actingAs($admin)->get($this->link())
             ->assertInertia(fn ($page) => $page->where('progress', null));
 
-        $this->actingAs($admin)->get('/es/editor/guides/'.$this->guide->id.'/preview')
+        $this->actingAs($admin)->get('/editor/guides/'.$this->guide->id.'/preview')
             ->assertInertia(fn ($page) => $page->missing('progress'));
 
         $this->assertSame(0, Tick::count());
@@ -180,7 +180,7 @@ class GuideProgressTest extends TestCase
 
     public function test_the_dashboard_shows_where_the_reader_stands_on_each_guide(): void
     {
-        $this->actingAs($this->ana)->get('/es/mis-guias')
+        $this->actingAs($this->ana)->get('/my-guides')
             ->assertInertia(fn ($page) => $page
                 ->where('guides.0.progress.done', 0)
                 ->where('guides.0.progress.total', 2)
@@ -188,7 +188,7 @@ class GuideProgressTest extends TestCase
 
         $this->tick($this->intro->key)->assertNoContent();
 
-        $this->get('/es/mis-guias')
+        $this->get('/my-guides')
             ->assertInertia(fn ($page) => $page
                 ->where('guides.0.progress.done', 1)
                 ->where('guides.0.progress.practices', ['done' => 1, 'total' => 2])
@@ -199,14 +199,14 @@ class GuideProgressTest extends TestCase
 
         $this->tick($this->practice->key)->assertNoContent();
 
-        $this->get('/es/mis-guias')
+        $this->get('/my-guides')
             ->assertInertia(fn ($page) => $page->where('guides.0.progress.stages', ['done' => 1, 'total' => 1]));
 
         // A guide with no release yet has nothing to count.
         $draft = Guide::create(['locale' => 'es', 'title' => 'Inglés', 'level' => Level::BASIC, 'status' => GuideStatus::DRAFT]);
         $draft->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id]);
 
-        $this->get('/es/mis-guias')->assertInertia(fn ($page) => $page->where('guides.1.progress', null));
+        $this->get('/my-guides')->assertInertia(fn ($page) => $page->where('guides.1.progress', null));
     }
 
     public function test_the_dashboard_counts_links_apart_from_videos(): void
@@ -221,7 +221,7 @@ class GuideProgressTest extends TestCase
         $reader = $guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id]);
         $this->tick($link->key, reader: $reader)->assertNoContent();
 
-        $this->get('/es/mis-guias')
+        $this->get('/my-guides')
             ->assertInertia(fn ($page) => $page
                 ->where('guides.1.progress.videos', ['done' => 0, 'total' => 1])
                 ->where('guides.1.progress.links', ['done' => 1, 'total' => 1])
@@ -262,11 +262,11 @@ class GuideProgressTest extends TestCase
         $version->release();
         $reader = $guide->readers()->create(['email' => 'ana@gmail.com', 'user_id' => $this->ana->id]);
 
-        $dashboard = fn () => $this->actingAs($this->ana)->get('/es/mis-guias');
+        $dashboard = fn () => $this->actingAs($this->ana)->get('/my-guides');
 
         $dashboard()->assertInertia(fn ($page) => $page
             ->where('guides.1.progress.next', ['key' => $first->key, 'title' => 'Intro', 'stage' => 1, 'stage_title' => 'Fórmulas', 'minutes' => null])
-            ->where('guides.1.continueUrl', fn ($url) => str_ends_with($url, "/guia/{$guide->link_token}#line-{$first->key}")));
+            ->where('guides.1.continueUrl', fn ($url) => str_ends_with($url, "/guide/{$guide->link_token}#line-{$first->key}")));
 
         $this->tick($first->key, reader: $reader);
         $dashboard()->assertInertia(fn ($page) => $page

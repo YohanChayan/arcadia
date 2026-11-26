@@ -19,15 +19,12 @@ import EditorBreadcrumb from '@/components/editor/EditorBreadcrumb.vue'
 import SiteSettingsTabs from '@/components/editor/SiteSettingsTabs.vue'
 import DateRangeFilter from '@/components/editor/settings/DateRangeFilter.vue'
 import { Button } from '@/components/ui/button'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     assistant: { type: Object, required: true },
     knowledge: { type: Object, required: true },
     filter: { type: Object, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const LEVEL = {
     ok: { icon: CircleCheck, text: 'text-success', ring: 'border-rule' },
@@ -135,7 +132,7 @@ const applyFilter = value => {
                             </dl>
                             <p v-if="assistant.turns.failed" class="m-0 mt-2 text-[11px] text-ink-4">
                                 {{ $t(`${base}.assistant.failed_hint`) }}
-                                <Link :href="editorRoute('settings.logs')" class="text-ink-2 underline">{{ $t('editor.settings.tabs.logs') }}</Link>
+                                <Link :href="route('editor.settings.logs')" class="text-ink-2 underline">{{ $t('editor.settings.tabs.logs') }}</Link>
                             </p>
                         </div>
 
@@ -214,7 +211,7 @@ const applyFilter = value => {
                 </dl>
                 <p v-if="knowledge.failed" class="m-0 mt-2 text-[11px] text-ink-4">
                     {{ $t(`${base}.knowledge.failed_hint`) }}
-                    <Link :href="editorRoute('settings.health')" class="text-ink-2 underline">{{ $t('editor.settings.tabs.health') }}</Link>
+                    <Link :href="route('editor.settings.health')" class="text-ink-2 underline">{{ $t('editor.settings.tabs.health') }}</Link>
                 </p>
             </section>
         </div>

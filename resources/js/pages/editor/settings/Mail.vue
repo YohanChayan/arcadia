@@ -17,14 +17,11 @@ import EditorBreadcrumb from '@/components/editor/EditorBreadcrumb.vue'
 import SiteSettingsTabs from '@/components/editor/SiteSettingsTabs.vue'
 import DateRangeFilter from '@/components/editor/settings/DateRangeFilter.vue'
 import { Button } from '@/components/ui/button'
-import { useEditorRoute } from '@/composables/useEditorRoute.js'
 
 const props = defineProps({
     sent: { type: Object, required: true },
     filter: { type: Object, required: true },
 })
-
-const editorRoute = useEditorRoute()
 
 const base = 'editor.settings.mail'
 
@@ -105,7 +102,7 @@ const applyFilter = value => {
 
             <p class="m-0 mt-3 text-[11px] text-ink-4">
                 {{ $t(`${base}.failed_hint`) }}
-                <Link :href="editorRoute('settings.health')" class="text-ink-2 underline">{{ $t('editor.settings.tabs.health') }}</Link>
+                <Link :href="route('editor.settings.health')" class="text-ink-2 underline">{{ $t('editor.settings.tabs.health') }}</Link>
             </p>
         </section>
     </div>

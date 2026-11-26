@@ -1,6 +1,6 @@
 <script setup>
 /**
- * The catalogue — `/es/guias` · `/en/guides` (`CatalogueController`, ADR 0023): the guides anyone
+ * The catalogue — `/guides` (`CatalogueController`, ADR 0023): the guides anyone
  * may ask for, dense enough that most of the catalogue reads in a screen or two. A short header
  * under the aurora, with the price stated once — every guide costs the same, so no tile repeats
  * it, and with no price set there is nothing to state.
@@ -15,7 +15,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { trans } from 'laravel-vue-i18n'
-import { ArrowLeft, Languages, Send, Sparkles } from '@lucide/vue'
+import { ArrowLeft, Send, Sparkles } from '@lucide/vue'
 import SeoHead from '@/components/common/SeoHead.vue'
 import { Button } from '@/components/ui/button'
 import AuroraBackdrop from '@/components/AuroraBackdrop.vue'
@@ -23,6 +23,7 @@ import BrandMark from '@/components/BrandMark.vue'
 import HeroPhoto from '@/components/HeroPhoto.vue'
 import Price from '@/components/landing/Price.vue'
 import RequestDialog from '@/components/landing/RequestDialog.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 
 const props = defineProps({
     // [{ url, title, category (id) | null, goals, pitch, cover: { url, width, height } | null }]
@@ -36,7 +37,6 @@ const props = defineProps({
     // Already written (`$2`), or null when none is set.
     price: { type: String, default: null },
     priceNote: { type: String, default: null },
-    alternates: { type: Object, default: () => ({}) },
     pageTitle: String,
     metaDescription: String,
     noIndex: Boolean,
@@ -58,7 +58,6 @@ const seo = computed(() => ({
 
 const base = 'catalogue'
 
-const alternate = computed(() => Object.values(props.alternates)[0] ?? null)
 
 const hues = ['var(--aurora-3)', 'var(--aurora-1)', 'var(--aurora-5)', 'var(--aurora-2)', 'var(--aurora-6)', 'var(--aurora-4)']
 
@@ -126,10 +125,7 @@ const asking = ref(false)
                 <BrandMark class="text-2xl [--mark-height:1.1em] sm:text-3xl" />
             </a>
             <div class="flex shrink-0 items-center gap-2 text-sm">
-                <a v-if="alternate" :href="alternate" class="chip no-underline transition-colors hover:text-ink" :aria-label="$t('landing.switch')">
-                    <Languages :size="14" aria-hidden="true" />
-                    <span class="hidden sm:inline">{{ $t('landing.switch') }}</span>
-                </a>
+                <LanguageSwitch />
                 <Button type="button" variant="brand" class="hidden sm:inline-flex" @click="asking = true">
                     {{ $t('landing.nav.start') }}
                 </Button>

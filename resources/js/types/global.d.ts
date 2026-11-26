@@ -36,3 +36,8 @@ declare module 'vue' {
         $headManager: ReturnType<typeof createHeadManager>;
     }
 }
+
+// Ziggy's `route()`, set on `window` by the `@routes` script: a named Laravel route's URL.
+declare global {
+    function route(name: string, params?: unknown, absolute?: boolean): string;
+}

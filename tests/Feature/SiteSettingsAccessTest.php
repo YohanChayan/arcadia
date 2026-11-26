@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Site settings is the owner's alone: every route of it, in both editors, reads and actions
+ * Site settings is the owner's alone: every route of it, reads and actions
  * alike, turns a reader away and sends a guest to sign in. The section adds no gate of its own —
  * it inherits the editor's `role:admin` — so a route registered outside that group would be open,
  * and this is where it would show. Each new tab's routes join the list.
@@ -25,18 +25,18 @@ class SiteSettingsAccessTest extends TestCase
      */
     public static function routes(): array
     {
-        return collect(['es', 'en'])->flatMap(fn (string $locale) => [
-            "{$locale} host settings" => ['get', "/{$locale}/editor/settings"],
-            "{$locale} save host settings" => ['put', "/{$locale}/editor/settings"],
-            "{$locale} health" => ['get', "/{$locale}/editor/settings/health"],
-            "{$locale} retry a failed job" => ['post', "/{$locale}/editor/settings/health/failed-jobs/".self::UUID.'/retry'],
-            "{$locale} delete a failed job" => ['delete', "/{$locale}/editor/settings/health/failed-jobs/".self::UUID],
-            "{$locale} flush failed jobs" => ['delete', "/{$locale}/editor/settings/health/failed-jobs"],
-            "{$locale} send a test email" => ['post', "/{$locale}/editor/settings/health/test-mail"],
-            "{$locale} logs" => ['get', "/{$locale}/editor/settings/logs"],
-            "{$locale} agents" => ['get', "/{$locale}/editor/settings/agents"],
-            "{$locale} mail" => ['get', "/{$locale}/editor/settings/mail"],
-        ])->all();
+        return [
+            'host settings' => ['get', '/editor/settings'],
+            'save host settings' => ['put', '/editor/settings'],
+            'health' => ['get', '/editor/settings/health'],
+            'retry a failed job' => ['post', '/editor/settings/health/failed-jobs/'.self::UUID.'/retry'],
+            'delete a failed job' => ['delete', '/editor/settings/health/failed-jobs/'.self::UUID],
+            'flush failed jobs' => ['delete', '/editor/settings/health/failed-jobs'],
+            'send a test email' => ['post', '/editor/settings/health/test-mail'],
+            'logs' => ['get', '/editor/settings/logs'],
+            'agents' => ['get', '/editor/settings/agents'],
+            'mail' => ['get', '/editor/settings/mail'],
+        ];
     }
 
     #[DataProvider('routes')]
@@ -64,6 +64,6 @@ class SiteSettingsAccessTest extends TestCase
             'email_verified_at' => now(),
         ]));
 
-        $this->get('/es/editor/settings')->assertOk()->assertInertia(fn ($page) => $page->component('editor/settings/Edit'));
+        $this->get('/editor/settings')->assertOk()->assertInertia(fn ($page) => $page->component('editor/settings/Edit'));
     }
 }

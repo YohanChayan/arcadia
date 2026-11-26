@@ -19,7 +19,7 @@ import HeroPhoto from '@/components/HeroPhoto.vue'
         </div>
 
         <div class="w-full max-w-sm">
-            <Link :href="`/${$page.props.locale}`" class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-2 no-underline hover:text-accent">
+            <Link :href="route('home')" class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-2 no-underline hover:text-accent">
                 <ArrowLeft :size="16" />
                 {{ $t('auth.back') }}
             </Link>

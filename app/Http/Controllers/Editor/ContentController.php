@@ -17,7 +17,6 @@ use App\Models\PromptTemplate;
 use App\Models\Setting;
 use App\Models\Version;
 use App\Services\PromptFormOptions;
-use App\Services\Site\Site;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,9 +34,8 @@ use Inertia\Response;
  */
 class ContentController
 {
-    public function show(Request $request, Guide $guide, Site $site, PromptFormOptions $options): Response
+    public function show(Request $request, Guide $guide, PromptFormOptions $options): Response
     {
-        $this->ownLocale($guide);
         $latest = $guide->latestVersion();
         $version = $request->filled('version')
             ? $guide->versions()->where('number', $request->integer('version'))->firstOrFail()
@@ -47,7 +45,7 @@ class ContentController
             // The link and whether it opens yet, for the dialog shown once a version is released.
             'guide' => [
                 ...$guide->only('id', 'title'),
-                'link' => $site->guideUrl($guide->link_token, $guide->locale),
+                'link' => route('guide', $guide->link_token),
                 'readable' => $guide->isReadable(),
             ],
             'version' => [
@@ -143,7 +141,6 @@ class ContentController
     /** The version being edited. A released one is not editable; the screen never offers it. */
     private function draft(Guide $guide): Version
     {
-        $this->ownLocale($guide);
         $version = $guide->latestVersion();
         abort_if($version->isReleased(), 409);
 
@@ -157,11 +154,6 @@ class ContentController
         abort_unless($row->owningVersion()?->id === $draft->id, 404);
 
         return $row;
-    }
-
-    private function ownLocale(Guide $guide): void
-    {
-        abort_unless($guide->locale === app()->getLocale(), 404);
     }
 
     /**

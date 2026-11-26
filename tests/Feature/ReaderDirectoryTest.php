@@ -49,7 +49,7 @@ class ReaderDirectoryTest extends TestCase
         Reader::create(['guide_id' => $excel->id, 'email' => 'bob@gmail.com']);
         Reader::create(['guide_id' => $english->id, 'email' => 'carl@gmail.com']);
 
-        $this->get('/es/editor/readers')
+        $this->get('/editor/readers')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('editor/readers/Index')
@@ -67,13 +67,13 @@ class ReaderDirectoryTest extends TestCase
         Reader::create(['guide_id' => $excel->id, 'email' => 'ana@gmail.com', 'name' => 'Ana']);
         Reader::create(['guide_id' => $excel->id, 'email' => 'bob@gmail.com']);
 
-        $this->get('/es/editor/readers?search=bob')
+        $this->get('/editor/readers?search=bob')
             ->assertInertia(fn ($page) => $page
                 ->has('readers.data', 1)
                 ->where('readers.data.0.email', 'bob@gmail.com')
                 ->where('totals.readers', 2));
 
-        $this->get('/es/editor/readers?search=Ana')
+        $this->get('/editor/readers?search=Ana')
             ->assertInertia(fn ($page) => $page->has('readers.data', 1)->where('readers.data.0.email', 'ana@gmail.com'));
     }
 
@@ -87,7 +87,7 @@ class ReaderDirectoryTest extends TestCase
         $bob->forceFill(['notified_at' => now()])->save();
         Reader::create(['guide_id' => $savings->id, 'email' => 'bob@gmail.com']);
 
-        $this->get('/es/editor/readers?access=pending')
+        $this->get('/editor/readers?access=pending')
             ->assertInertia(fn ($page) => $page
                 ->has('readers.data', 1)
                 ->where('readers.data.0.email', 'bob@gmail.com')
@@ -97,11 +97,11 @@ class ReaderDirectoryTest extends TestCase
                 ->where('filters.access', 'pending')
                 ->where('totals', ['readers' => 2, 'with_account' => 1, 'pending' => 1]));
 
-        $this->get('/es/editor/readers?access=account')
+        $this->get('/editor/readers?access=account')
             ->assertInertia(fn ($page) => $page->has('readers.data', 1)->where('readers.data.0.email', 'ana@gmail.com'));
 
         // Anything else is every reader.
-        $this->get('/es/editor/readers?access=nope')
+        $this->get('/editor/readers?access=nope')
             ->assertInertia(fn ($page) => $page->has('readers.data', 2)->where('filters.access', null));
     }
 
@@ -109,6 +109,6 @@ class ReaderDirectoryTest extends TestCase
     {
         $this->actingAs(User::factory()->withRole(Role::ALIAS_READER)->create(['approved_at' => now(), 'email_verified_at' => now()]));
 
-        $this->get('/es/editor/readers')->assertForbidden();
+        $this->get('/editor/readers')->assertForbidden();
     }
 }

@@ -282,7 +282,6 @@ return [
             'contact' => 'Leave a WhatsApp number or an email so we can answer you.',
         ],
     ],
-    'switch' => 'Español',
     'by' => 'A project by',
     'privacy' => 'Privacy',
 ];

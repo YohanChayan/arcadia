@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Guide;
 use App\Models\Setting;
-use App\Services\Site\Site;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,28 +18,20 @@ use Inertia\Response;
  */
 class CatalogueController
 {
-    public function __invoke(Request $request, Site $site): Response
+    public function __invoke(Request $request): Response
     {
         $guides = Guide::query()
             ->listed()
-            ->where('locale', $site->locale())
+            ->where('locale', app()->getLocale())
             ->with(['category', 'images'])
             ->latest()
             ->get();
 
-        $setting = Setting::forLocale($site->locale());
-
-        // The catalogue in Arcadia's other languages.
-        $alternates = [];
-        foreach ($site->locales() as $locale) {
-            if ($locale !== $site->locale()) {
-                $alternates[$locale] = $site->url($site->cataloguePath($locale));
-            }
-        }
+        $setting = Setting::forLocale(app()->getLocale());
 
         return Inertia::render('Catalogue', [
             'guides' => $guides->map(fn (Guide $guide) => [
-                'url' => '/'.$site->guidePath().'/'.$guide->link_token,
+                'url' => route('guide', $guide->link_token, false),
                 'title' => $guide->title,
                 'category' => $guide->category_id,
                 'goals' => $guide->goals ?? [],
@@ -52,14 +43,12 @@ class CatalogueController
                 ->map(fn ($category) => ['id' => $category->id, 'name' => $category->name])->values(),
             'pageTitle' => __('catalogue.meta.title'),
             'metaDescription' => __('catalogue.meta.description'),
-            ...$site->preview(),
             'noIndex' => true,
-            'canonicalUrl' => $site->url($site->cataloguePath()),
-            'alternates' => $alternates,
-            'homeUrl' => $site->homePath(),
-            'inquiryUrl' => $site->inquiryPath(),
+            'canonicalUrl' => route('catalogue'),
+            'homeUrl' => route('home', absolute: false),
+            'inquiryUrl' => route('inquiry', absolute: false),
             'requester' => $request->user()?->hasVerifiedEmail() ? $request->user()->only('name', 'email') : null,
-            'contactEmail' => $site->contactEmail(),
+            'contactEmail' => config('site.contact_email'),
             // What the request popup says a guide costs, as the landing page says it.
             'price' => $setting->hasPrice() ? $setting->priceLabel() : null,
             'priceNote' => $setting->hasPrice() ? $setting->price_note : null,

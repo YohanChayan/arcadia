@@ -66,7 +66,7 @@ class SiteLogTest extends TestCase
             [$this->at('-1 hour'), $env, 'CRITICAL', 'Newest failure'],
         ]);
 
-        $this->get('/es/editor/settings/logs')
+        $this->get('/editor/settings/logs')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('editor/settings/Logs')
                 ->where('log.level', 'warn')
@@ -87,24 +87,24 @@ class SiteLogTest extends TestCase
             [$this->at('-3 days'), $env, 'ERROR', 'Three days ago'],
         ]);
 
-        $this->get('/es/editor/settings/logs')
+        $this->get('/editor/settings/logs')
             ->assertInertia(fn ($page) => $page->where('log.in_range', 0)->where('log.level', 'ok'));
 
-        $this->get('/es/editor/settings/logs?log_range=7d')
+        $this->get('/editor/settings/logs?log_range=7d')
             ->assertInertia(fn ($page) => $page->where('log.in_range', 1)->where('log.errors.0.message', 'Three days ago'));
 
         $day = now()->subDays(10)->toDateString();
-        $this->get("/es/editor/settings/logs?log_range=custom&log_from={$day}&log_to={$day}")
+        $this->get("/editor/settings/logs?log_range=custom&log_from={$day}&log_to={$day}")
             ->assertInertia(fn ($page) => $page->where('log.in_range', 1)->where('filter.from', $day));
 
-        $this->get('/es/editor/settings/logs?log_range=forever')->assertSessionHasErrors('log_range');
+        $this->get('/editor/settings/logs?log_range=forever')->assertSessionHasErrors('log_range');
     }
 
     public function test_a_missing_file_is_said_and_not_an_error(): void
     {
         unlink($this->path);
 
-        $this->get('/es/editor/settings/logs')
+        $this->get('/editor/settings/logs')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('log.exists', false)->where('log.level', 'ok'));
     }

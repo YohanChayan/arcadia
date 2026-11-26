@@ -82,7 +82,7 @@ class GuideImportTest extends TestCase
 
     private function preview(Guide $guide, string $json)
     {
-        return $this->postJson("/es/editor/guides/{$guide->id}/import/preview", ['file' => $this->upload($json)]);
+        return $this->postJson("/editor/guides/{$guide->id}/import/preview", ['file' => $this->upload($json)]);
     }
 
     public function test_a_valid_answer_is_summarised_before_anything_is_written(): void
@@ -125,7 +125,7 @@ class GuideImportTest extends TestCase
     public function test_only_a_json_file_is_read(): void
     {
         $guide = $this->guide();
-        $url = "/es/editor/guides/{$guide->id}/import/preview";
+        $url = "/editor/guides/{$guide->id}/import/preview";
 
         $this->postJson($url, [])->assertJsonValidationErrors(['file' => __('editor.import.errors.no_file', [], 'es')]);
         $this->postJson($url, ['file' => $this->upload(json_encode($this->answer()), 'respuesta.txt')])
@@ -138,7 +138,7 @@ class GuideImportTest extends TestCase
     {
         $guide = $this->guide();
 
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer())), 'apply_details' => true])
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer())), 'apply_details' => true])
             ->assertRedirect()->assertSessionHasNoErrors();
 
         $draft = $guide->latestVersion();
@@ -175,7 +175,7 @@ class GuideImportTest extends TestCase
         $answer['stages'][0]['cards'][0]['items'][1]['brief'] = ['summary' => 'Nada'];
 
         $this->preview($guide, json_encode($answer))->assertJsonPath('summary.briefs', 1);
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($answer))])->assertSessionHasNoErrors();
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($answer))])->assertSessionHasNoErrors();
 
         $video = Item::query()->where('version_id', $guide->latestVersion()->id)->where('kind', 'youtube_video')->sole();
         $this->assertSame([
@@ -187,9 +187,9 @@ class GuideImportTest extends TestCase
         $this->assertNull(Item::query()->where('kind', 'note')->sole()->brief);
 
         // Released, then a new version: the copy carries it; a repair swaps the link and keeps it.
-        $this->post("/es/editor/guides/{$guide->id}/versions/release");
-        $this->post("/es/editor/guides/{$guide->id}/versions");
-        $this->put("/es/editor/guides/{$guide->id}/items/{$video->key}/fix", [
+        $this->post("/editor/guides/{$guide->id}/versions/release");
+        $this->post("/editor/guides/{$guide->id}/versions");
+        $this->put("/editor/guides/{$guide->id}/items/{$video->key}/fix", [
             'title' => 'Otro video', 'url' => 'https://www.youtube.com/watch?v=new', 'is_available' => true,
         ])->assertSessionHasNoErrors();
 
@@ -198,7 +198,7 @@ class GuideImportTest extends TestCase
 
         // The reader's page carries no brief.
         $guide->update(['status' => 'published']);
-        $this->get('/guia/'.$guide->link_token)
+        $this->get('/guide/'.$guide->link_token)
             ->assertInertia(fn ($page) => $page->missing('stages.0.cards.0.items.0.brief'));
     }
 
@@ -214,7 +214,7 @@ class GuideImportTest extends TestCase
         $items[] = ['ref' => 's1-6', 'kind' => 'external_site', 'title' => 'Un sitio', 'url' => 'https://example.com', 'segment' => ['start' => 10, 'evidence' => 'x']];
         unset($items);
 
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($answer))])->assertSessionHasNoErrors();
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($answer))])->assertSessionHasNoErrors();
 
         $clip = fn (string $title) => Item::query()->where('title', $title)->sole()->only(Item::CLIP_FIELDS);
         $none = ['clip_start' => null, 'clip_end' => null, 'clip_evidence' => null];
@@ -230,7 +230,7 @@ class GuideImportTest extends TestCase
     {
         $guide = $this->guide();
 
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))]);
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))]);
 
         $guide->refresh();
         $this->assertSame('Excel', $guide->title);
@@ -243,11 +243,11 @@ class GuideImportTest extends TestCase
         $guide = $this->guide();
         $guide->latestVersion()->stages()->create(['title' => 'A mano', 'position' => 1]);
 
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))])
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))])
             ->assertSessionHasErrors('replace');
         $this->assertSame(['A mano'], Stage::pluck('title')->all());
 
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer())), 'replace' => true])
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer())), 'replace' => true])
             ->assertSessionHasNoErrors();
         $this->assertSame(['Arrancar'], Stage::pluck('title')->all());
     }
@@ -258,14 +258,14 @@ class GuideImportTest extends TestCase
         $guide->latestVersion()->release();
 
         $this->preview($guide, json_encode($this->answer()))->assertStatus(409);
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))])->assertStatus(409);
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))])->assertStatus(409);
     }
 
     public function test_an_answer_with_problems_is_never_written(): void
     {
         $guide = $this->guide();
 
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer(['stages' => []])))])
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer(['stages' => []])))])
             ->assertSessionHasErrors('file');
 
         $this->assertSame(0, Stage::count());
@@ -274,9 +274,9 @@ class GuideImportTest extends TestCase
     public function test_the_reader_sees_the_greeting_and_never_the_curator_notes(): void
     {
         $guide = $this->guide();
-        $this->post("/es/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))]);
+        $this->post("/editor/guides/{$guide->id}/import", ['file' => $this->upload(json_encode($this->answer()))]);
 
-        $this->get("/es/editor/guides/{$guide->id}/preview")
+        $this->get("/editor/guides/{$guide->id}/preview")
             ->assertInertia(fn ($page) => $page
                 ->where('guide.greeting', 'Ana, esta es tu ruta.')
                 ->missing('guide.curator_notes'));

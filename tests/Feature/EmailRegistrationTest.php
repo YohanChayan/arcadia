@@ -56,7 +56,7 @@ class EmailRegistrationTest extends TestCase
     {
         Notification::fake();
 
-        $this->register()->assertRedirect('/es/mis-guias');
+        $this->register()->assertRedirect('/my-guides');
 
         $ana = User::firstWhere('email', 'ana@gmail.com');
         $this->assertAuthenticatedAs($ana);
@@ -64,7 +64,7 @@ class EmailRegistrationTest extends TestCase
         $this->assertNull($ana->approved_at);
 
         // Their guides wait behind the email.
-        $this->get('/es/mis-guias')->assertRedirect('/email/verify');
+        $this->get('/my-guides')->assertRedirect('/email/verify');
         $this->get('/email/verify')->assertOk()->assertInertia(fn ($page) => $page
             ->component('auth/VerifyEmail')->where('email', 'ana@gmail.com'));
 
@@ -79,12 +79,12 @@ class EmailRegistrationTest extends TestCase
         $reader = $this->guide->readers()->create(['email' => 'ana@gmail.com']);
 
         // From the guide's link: signed out, its page offers sign-in, then registered.
-        $this->get('/guia/'.$this->guide->link_token.'?signin=1')->assertRedirect('/login');
+        $this->get('/guide/'.$this->guide->link_token.'?signin=1')->assertRedirect('/login');
         $this->register();
         $ana = User::firstWhere('email', 'ana@gmail.com');
 
         // Unverified: no guide, and no assignment linked yet — the address is only a claim.
-        $this->get('/guia/'.$this->guide->link_token)->assertRedirect('/email/verify');
+        $this->get('/guide/'.$this->guide->link_token)->assertRedirect('/email/verify');
         $this->assertNull($reader->fresh()->user_id);
 
         $url = null;
@@ -97,11 +97,11 @@ class EmailRegistrationTest extends TestCase
         $this->assertStringStartsWith('http://arcadia.yhndevside.com/email/verify/', $url);
 
         // The signed link, on the host it was signed for: back to the guide they were going to.
-        $this->get($url)->assertRedirect('/guia/'.$this->guide->link_token);
+        $this->get($url)->assertRedirect('/guide/'.$this->guide->link_token);
         $this->assertTrue($ana->fresh()->hasVerifiedEmail());
         $this->assertSame($ana->id, $reader->fresh()->user_id);
 
-        $this->get('/guia/'.$this->guide->link_token)->assertOk()->assertInertia(fn ($page) => $page->component('Guide'));
+        $this->get('/guide/'.$this->guide->link_token)->assertOk()->assertInertia(fn ($page) => $page->component('Guide'));
     }
 
     public function test_an_unverified_account_is_never_linked_at_assignment(): void
@@ -109,7 +109,7 @@ class EmailRegistrationTest extends TestCase
         $squatter = User::factory()->unverified()->create(['email' => 'ana@gmail.com']);
         $owner = User::factory()->withRole(Role::ALIAS_ADMIN)->create(['approved_at' => now()]);
 
-        $this->actingAs($owner)->post("/es/editor/guides/{$this->guide->id}/readers", ['email' => 'ana@gmail.com']);
+        $this->actingAs($owner)->post("/editor/guides/{$this->guide->id}/readers", ['email' => 'ana@gmail.com']);
 
         $this->assertNull($this->guide->readers()->first()->user_id);
         $this->assertNotSame($squatter->id, $this->guide->readers()->first()->user_id);
@@ -120,7 +120,7 @@ class EmailRegistrationTest extends TestCase
         $ana = User::factory()->withRole(Role::ALIAS_READER)->create(['email' => 'ana@gmail.com', 'approved_at' => null]);
 
         $this->post('/login', ['email' => 'ana@gmail.com', 'password' => 'password'])
-            ->assertRedirect('/es/mis-guias');
+            ->assertRedirect('/my-guides');
 
         $this->assertAuthenticatedAs($ana);
     }
