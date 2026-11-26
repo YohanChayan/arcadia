@@ -1,17 +1,17 @@
 <script setup>
 /**
- * One line of the guide: a tick, its title, and what it opens — a video or playlist that plays
- * here on request, a site, or the guide's own words. A line whose source has gone says so and
- * offers nothing broken.
+ * One line of the guide: its title, what it opens — a video or playlist that plays here on request,
+ * a site, or the guide's own words — and a wide button under it that marks it complete. A line
+ * whose source has gone says so and offers nothing broken.
  *
  * A clip's "next", at its end, ticks the line and asks the page for the one after it — which may be
  * in a folded stage, to open, or a locked one, to stop at.
  *
- * A video with a quick check (`QuickCheck`, under it) is ticked only by answering it: its checkbox
+ * A video with a quick check (`QuickCheck`, under it) is ticked only by answering it: its complete button
  * and its clip's "next" take the reader to the questions instead, until they are answered right.
  * Unticking it is still theirs to do.
  *
- * In a locked stage (`locked`) it is shown, not used: its checkbox and its questions are disabled —
+ * In a locked stage (`locked`) it is shown, not used: its complete button and its questions are disabled —
  * as in the owner's read-only view of a reader, where it also marks a line the reader has notes on.
  *
  * For a signed-in reader, its notes: a row under the line — under the video, never over it — with
@@ -19,7 +19,7 @@
  * panel on a wide screen, in a sheet on a phone (`useGuideNotes`).
  */
 import { computed, inject, ref } from 'vue'
-import { Check, ExternalLink, NotebookPen, Plus } from '@lucide/vue'
+import { Circle, CircleCheck, ExternalLink, NotebookPen, Plus } from '@lucide/vue'
 import VideoEmbed from './VideoEmbed.vue'
 import QuickCheck from './QuickCheck.vue'
 import { clipLabel as describeClip } from '@/lib/clock.js'
@@ -76,13 +76,6 @@ const noteCount = computed(() => notes?.countFor(target.value) ?? 0)
     <li ref="line" :id="`line-${item.key}`" :data-guide-line="item.key" class="flex list-none scroll-mt-24 gap-3 py-3">
         <!-- Its id is the anchor "Continue" opens the guide at: Inertia scrolls to it on load, and to
              the top when nothing has the id. -->
-        <button type="button" role="checkbox" :aria-checked="done" :aria-label="`${$t('reader.mark_done')}: ${item.title}`"
-                class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors"
-                :class="done ? 'border-guide-done bg-guide-done text-guide-on-accent' : 'border-guide-rule hover:border-guide-accent'"
-                :disabled="locked || readOnly" @click="tap">
-            <Check v-if="done" :size="14" :stroke-width="3" aria-hidden="true" />
-        </button>
-
         <div class="min-w-0 flex-1">
             <p class="m-0 font-medium" :class="done ? 'text-guide-ink-soft line-through decoration-guide-rule' : 'text-guide-ink'">{{ item.title }}</p>
             <!-- The owner's view of a reader: where they wrote a note, never what it says. -->
@@ -105,6 +98,15 @@ const noteCount = computed(() => notes?.countFor(target.value) ?? 0)
                 </a>
                 <QuickCheck v-if="asks" :line-key="item.key" :questions="item.activity.questions" :done="done" :locked="locked" @next="emit('next')" />
             </template>
+
+            <button type="button" role="checkbox" :aria-checked="done" :aria-label="`${$t('reader.mark_done')}: ${item.title}`"
+                    class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    :class="done ? 'border-guide-done bg-guide-done text-guide-on-accent' : 'border-guide-accent text-guide-accent hover:bg-guide-accent/10'"
+                    :disabled="locked || readOnly" @click="tap">
+                <CircleCheck v-if="done" :size="20" :stroke-width="2.5" aria-hidden="true" />
+                <Circle v-else :size="20" :stroke-width="2.5" aria-hidden="true" />
+                {{ done ? $t('reader.completed') : asks ? $t('reader.answer_to_complete') : $t('reader.mark_done') }}
+            </button>
 
             <div v-if="notes?.enabled" class="mt-2 flex items-center justify-between gap-3 text-xs">
                 <button type="button" class="inline-flex items-center gap-1.5 rounded-full py-1 text-guide-ink-soft hover:text-guide-accent"

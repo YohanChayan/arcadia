@@ -13,6 +13,13 @@
  * any visual element in front of an embedded player. Should the API not load, the clip falls back
  * to the plain player with its `start` and `end`.
  *
+ * On a phone the reader is usually in fullscreen, where nothing of the page can show — on an iPhone
+ * the video becomes the system's own player. So the end reaches them another way: the page leaves
+ * fullscreen where it can, plays a short chime (the one signal an iPhone's player lets through),
+ * buzzes where the phone can, and brings the card into view. Once per clip; never past it.
+ *
+ * The same chime opens every video: pressing play sounds it first, and the video starts after.
+ *
  * The one reader component on Arcadia's own tokens, not the `--guide-*` ones: a reader's colours
  * cover the page's layout and content, never the video (2026-10-14), so its frame stays Arcadia's.
  */
@@ -67,16 +74,92 @@ const tick = () => {
         return
     }
 
+    const wasAtEnd = atEnd.value
     now.value = time
     atEnd.value = !continued.value && time >= props.embed.end
 
     if (atEnd.value) {
         player.pauseVideo()
         stopTimer()
+
+        if (!wasAtEnd) {
+            announceEnd()
+        }
     }
 }
 
+const card = ref(null)
+
+// Opened on the reader's press of play: Safari keeps a sound made later, outside a tap, silent.
+let audio = null
+
+const openAudio = () => {
+    try {
+        const AudioContextClass = window.AudioContext ?? window.webkitAudioContext
+        audio = AudioContextClass ? new AudioContextClass() : null
+    } catch {
+        audio = null
+    }
+}
+
+// Two soft notes, made here rather than loaded: the one signal that reaches an iPhone's fullscreen player.
+const chime = () => {
+    if (!audio) {
+        return
+    }
+
+    try {
+        audio.resume?.()
+        ;[660, 880].forEach((frequency, index) => {
+            const at = audio.currentTime + index * 0.18
+            const tone = audio.createOscillator()
+            const volume = audio.createGain()
+            tone.type = 'sine'
+            tone.frequency.value = frequency
+            volume.gain.setValueAtTime(0.0001, at)
+            volume.gain.exponentialRampToValueAtTime(0.15, at + 0.02)
+            volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.25)
+            tone.connect(volume).connect(audio.destination)
+            tone.start(at)
+            tone.stop(at + 0.3)
+        })
+    } catch {
+        // No sound is no loss: the card still says it.
+    }
+}
+
+const leaveFullscreen = () => {
+    try {
+        if (document.fullscreenElement) {
+            document.exitFullscreen()
+        } else if (document.webkitFullscreenElement) {
+            document.webkitExitFullscreen()
+        }
+    } catch {
+        // An iPhone's native player cannot be closed from the page; the chime reaches it instead.
+    }
+}
+
+// The clip stopped on purpose: out of fullscreen where the page can, a chime, a buzz, and the card in view.
+const announceEnd = async () => {
+    leaveFullscreen()
+    chime()
+    navigator.vibrate?.(120)
+
+    await nextTick()
+    card.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+// Pressed once: the chime is playing and the video is about to load.
+const starting = ref(false)
+
+// The same chime that closes a clip opens every video: it sounds first, then the video starts.
 const play = async () => {
+    starting.value = true
+    openAudio()
+    chime()
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
     loaded.value = true
 
     if (!counted.value) {
@@ -122,6 +205,7 @@ const keepWatching = () => {
 onBeforeUnmount(() => {
     stopTimer()
     player?.destroy?.()
+    audio?.close?.()
 })
 </script>
 
@@ -137,7 +221,7 @@ onBeforeUnmount(() => {
             </template>
 
             <button v-else type="button" class="absolute inset-0 flex w-full flex-col items-center justify-center gap-3 p-4 text-center"
-                    @click="play">
+                    :disabled="starting" @click="play">
                 <span class="flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg">
                     <Play :size="26" aria-hidden="true" class="ml-0.5" />
                 </span>
@@ -156,8 +240,8 @@ onBeforeUnmount(() => {
                 </span>
             </div>
 
-            <div v-if="atEnd" class="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rule bg-raised-solid px-4 py-3" role="status">
-                <p class="m-0 text-sm text-ink">{{ $t('reader.clip_done') }}</p>
+            <div v-if="atEnd" ref="card" class="mt-2 flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-xl border border-rule bg-raised-solid px-4 py-3 ring-2 ring-accent" role="status">
+                <p class="m-0 text-sm font-medium text-ink">{{ $t('reader.clip_done', { time: clock(embed.end) }) }}</p>
                 <div class="flex gap-2">
                     <Button type="button" variant="outline" size="sm" @click="keepWatching">{{ $t('reader.keep_watching') }}</Button>
                     <Button type="button" variant="brand" size="sm" @click="emit('next')">{{ $t('reader.next') }}</Button>
