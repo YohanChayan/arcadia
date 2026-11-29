@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * category, status, the greeting its reader sees first, whether its stages unlock in order, its goals — its own lines of text — the
  * topics it is filed under and the motivation phrases it draws on. Its content lives in its versions and is edited there.
  *
- * The locale is the site's, given by the caller, and fixed once the guide exists: a Spanish
+ * The locale is given by the caller — the form's choice — and fixed once the guide exists: a Spanish
  * guide does not become an English one; the English one is a separate guide, its counterpart.
  */
 class SaveGuide

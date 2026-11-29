@@ -18,6 +18,7 @@ import PaginationControls from '@/components/common/PaginationControls.vue'
 import CopyButton from '@/components/common/CopyButton.vue'
 import SearchField from '@/components/common/SearchField.vue'
 import CreateInquiryDialog from '@/components/editor/CreateInquiryDialog.vue'
+import LocaleFilter from '@/components/editor/LocaleFilter.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -101,7 +102,8 @@ const filtered = computed(() => Boolean(props.filters.stage || props.filters.kin
 
 const clearFilters = () => {
     searchTerm.value = ''
-    router.get(route('editor.inquiries.index'), {}, { preserveScroll: true })
+    // The language stays: it is where the work is, not a filter to undo.
+    router.get(route('editor.inquiries.index'), { locale: props.filters.locale }, { preserveScroll: true })
 }
 
 const goToPage = page => router.get(route('editor.inquiries.index'), query({ page }), { preserveState: true, preserveScroll: true })
@@ -122,7 +124,9 @@ const goToPage = page => router.get(route('editor.inquiries.index'), query({ pag
             </template>
         </PageHeader>
 
-        <CreateInquiryDialog v-model:open="creating" />
+        <CreateInquiryDialog v-model:open="creating" :locale="filters.locale" />
+
+        <LocaleFilter :model-value="filters.locale" class="mb-3" @update:model-value="locale => filterBy({ locale })" />
 
         <div class="mb-3 flex flex-wrap items-center gap-2">
             <SearchField v-model="searchTerm" class="min-w-0 flex-1 basis-64 sm:max-w-md"

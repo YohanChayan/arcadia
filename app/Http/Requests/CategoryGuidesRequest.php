@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Category;
 use App\Models\Guide;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Guides of this locale to file under one category, from the categorizer. A guide already in
+ * Guides of the category's own language to file under it, from the categorizer. A guide already in
  * another category moves only when `move` says so: the screen asks first, and this refuses a
  * request that did not, so a stale screen cannot silently re-file a guide.
  */
@@ -22,9 +23,11 @@ class CategoryGuidesRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        $locale = Category::query()->whereKey($this->route('term'))->value('locale');
+
         return [
             'guide_ids' => ['required', 'array', 'min:1'],
-            'guide_ids.*' => ['integer', 'distinct', Rule::exists('guides', 'id')->where('locale', app()->getLocale())],
+            'guide_ids.*' => ['integer', 'distinct', Rule::exists('guides', 'id')->where('locale', $locale)],
             'move' => ['boolean'],
         ];
     }

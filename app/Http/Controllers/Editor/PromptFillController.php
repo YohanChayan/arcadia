@@ -23,7 +23,7 @@ class PromptFillController
         return new FilledPromptResource($renderer->render($version, $request->validated('values'), $this->content($request, $template, $content)));
     }
 
-    /** A guide's content, for an activity prompt opened on one of this editor's guides; else none. */
+    /** A guide's content, for an activity prompt opened on one of the guides; else none. */
     private function content(FillPromptRequest $request, PromptTemplate $template, ActivityPromptContent $content): ?string
     {
         $family = ActivityFamily::forTemplate($template->name);
@@ -32,7 +32,7 @@ class PromptFillController
             return null;
         }
 
-        $guide = Guide::query()->where('locale', app()->getLocale())->findOrFail($request->validated('guide_id'));
+        $guide = Guide::query()->findOrFail($request->validated('guide_id'));
 
         return $content->for($family, $guide->latestVersion());
     }

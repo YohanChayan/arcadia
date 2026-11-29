@@ -80,9 +80,10 @@ class QuickCheckPromptTest extends TestCase
             ->assertJsonPath('undeclared', [])
             ->assertJson(fn ($json) => $json->where('prompt', fn ($prompt) => str_contains($prompt, __('editor.prompts.fill.content_elsewhere')))->etc());
 
-        // Only this editor's own guides.
+        // A guide of either language; one that does not exist is not found.
         $english = Guide::create(['locale' => 'en', 'title' => 'Excel', 'level' => Level::BASIC]);
-        $this->fill(['guide_id' => $english->id])->assertNotFound();
+        $this->fill(['guide_id' => $english->id])->assertOk();
+        $this->fill(['guide_id' => $english->id + 1])->assertNotFound();
     }
 
     public function test_no_variable_may_take_the_contents_name(): void

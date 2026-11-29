@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Editor;
 use App\Enums\GuideStatus;
 use App\Models\Reader;
 use App\Models\User;
+use App\Services\ContentLocale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Everyone this language's guides are for, one row per email however many guides they were
+ * Everyone one language's guides are for — or every language's (`ContentLocale`, ADR 0027) — one row per email however many guides they were
  * given, twenty to a page, searchable by email or name, and filtered by access: those with an
  * account, or those still pending — given a guide, invited or not, but never signed in, so
  * never opened it (signing in links every assignment of theirs, `LinkReaderAssignments`).
@@ -30,8 +31,9 @@ class ReaderDirectoryController
         $search = trim((string) $request->query('search')) ?: null;
         $access = in_array($request->query('access'), [self::WITH_ACCOUNT, self::PENDING], true) ? $request->query('access') : null;
 
+        $locale = ContentLocale::fromRequest($request);
         $ofLocale = fn (): Builder => Reader::query()
-            ->whereHas('guide', fn (Builder $guides) => $guides->where('locale', app()->getLocale()));
+            ->whereHas('guide', fn (Builder $guides) => $locale->scope($guides));
 
         $readers = $ofLocale()
             ->when($search, fn (Builder $readers) => $readers->where(fn (Builder $readers) => $readers
@@ -79,7 +81,7 @@ class ReaderDirectoryController
                 'pending' => $readerCount - $withAccount,
             ],
             'statuses' => GuideStatus::options(),
-            'filters' => ['search' => $search, 'access' => $access],
+            'filters' => ['search' => $search, 'access' => $access, 'locale' => $locale->value()],
         ]);
     }
 }

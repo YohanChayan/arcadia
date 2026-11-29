@@ -6,9 +6,9 @@ use App\Models\Guide;
 
 /**
  * What the guide's link shows someone who may not read it (ADR 0022): its cover, title, level,
- * category, goals and pitch — what it is about, never what is in it. No section, stage or item,
- * no greeting, no readers, no price. Its preview is the guide's own share card, and it is never
- * indexed.
+ * category, goals, pitch and its stages' titles — what it is about and how it is laid out, never
+ * what is in it. No section, no stage's goal, card or item, no greeting, no readers, no price.
+ * Its preview is the guide's own share card, and it is never indexed.
  */
 class GuidePresentation
 {
@@ -26,6 +26,9 @@ class GuidePresentation
                 'goals' => $guide->goals ?? [],
                 'pitch' => $guide->pitch,
                 'cover' => $cover?->toPage('hero'),
+                // The titles alone, of the version its readers read; the editor's preview of a
+                // guide never released shows the one being written.
+                'stages' => ($guide->releasedVersion() ?? $guide->latestVersion())->stages()->pluck('title')->all(),
             ],
             'homeUrl' => route('home', absolute: false),
             'pageTitle' => $guide->title.' · Arcadia',

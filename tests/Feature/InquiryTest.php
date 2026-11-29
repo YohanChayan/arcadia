@@ -210,7 +210,7 @@ class InquiryTest extends TestCase
         // The counts follow the search, never the stage chosen.
         $this->get('/editor/requests?stage=guide&search=excel')
             ->assertInertia(fn ($page) => $page
-                ->where('filters', ['stage' => 'guide', 'kind' => null, 'search' => 'excel'])
+                ->where('filters', ['stage' => 'guide', 'kind' => null, 'search' => 'excel', 'locale' => 'es'])
                 ->where('stageCounts', ['pending' => 1, 'guide' => 1]));
     }
 
@@ -300,16 +300,38 @@ class InquiryTest extends TestCase
         $this->assertSame(0, Inquiry::count());
     }
 
-    public function test_another_languages_request_is_not_found_in_this_editor(): void
+    public function test_the_list_preselects_the_screens_language_and_reaches_any_request(): void
     {
         $this->signInAsOwner();
 
+        Inquiry::create(['locale' => 'es', 'topic' => 'Excel', 'contact' => 'ana@example.com']);
         $english = Inquiry::create(['locale' => 'en', 'topic' => 'English', 'contact' => 'bob@example.com']);
 
-        $this->put("/editor/requests/{$english->id}/read")->assertNotFound();
-        $this->delete("/editor/requests/{$english->id}")->assertNotFound();
+        $topics = fn (array $query = []) => collect($this->get(route('editor.inquiries.index', $query))->viewData('page')['props']['inquiries']['data'])->pluck('topic')->all();
 
-        $this->assertSame(1, Inquiry::count());
+        $this->assertSame(['Excel'], $topics());
+        $this->assertSame(['English'], $topics(['locale' => 'en']));
+        $this->assertCount(2, $topics(['locale' => 'all']));
+        // An unknown language is the screen's.
+        $this->assertSame(['Excel'], $topics(['locale' => 'fr']));
+
+        // Switching the screen to English changes the preselection, not what can be reached.
+        $this->put('/language', ['locale' => 'en']);
+        $this->assertSame(['English'], $topics());
+
+        $this->put('/language', ['locale' => 'es']);
+        $this->delete("/editor/requests/{$english->id}")->assertRedirect();
+        $this->assertModelMissing($english);
+    }
+
+    public function test_the_owner_writes_a_request_in_the_language_the_form_chose(): void
+    {
+        $this->signInAsOwner();
+
+        $this->post('/editor/requests', ['topic' => 'Excel at work', 'contact' => 'bob@example.com', 'locale' => 'en'])->assertSessionHasNoErrors();
+        $this->post('/editor/requests', ['topic' => 'Excel', 'contact' => 'ana@example.com'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['en', 'es'], Inquiry::query()->orderBy('id')->pluck('locale')->all());
     }
 
     public function test_only_the_owner_reads_the_requests(): void

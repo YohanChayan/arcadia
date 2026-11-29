@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\GuideBulkAction;
 use App\Enums\GuideStatus;
 use App\Models\Guide;
+use App\Services\ContentLocale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,7 +14,8 @@ use Illuminate\Validation\Rule;
  * Which guides a bulk action on the guides list reaches: the ones ticked by id, or every guide
  * the list's filter matches — across all its pages — less any unticked after.
  *
- * Only guides in the language being edited: an id of the other language matches nothing.
+ * Ticked ids reach their guides whatever their language; `all` follows the list's language
+ * filter too (`ContentLocale`, ADR 0027).
  */
 class BulkGuideRequest extends FormRequest
 {
@@ -33,6 +35,7 @@ class BulkGuideRequest extends FormRequest
             // The list's filter, read only when `all` is set.
             'status' => ['nullable', Rule::enum(GuideStatus::class)],
             'search' => ['nullable', 'string', 'max:160'],
+            'locale' => ['nullable', 'string'],
             'except' => ['array'],
             'except.*' => ['integer'],
         ];
@@ -46,15 +49,13 @@ class BulkGuideRequest extends FormRequest
     /** @return Builder<Guide> */
     public function guides(): Builder
     {
-        $query = Guide::query()->where('locale', app()->getLocale());
-
         if (! $this->boolean('all')) {
-            return $query->whereIn('id', $this->validated('ids', []));
+            return Guide::query()->whereIn('id', $this->validated('ids', []));
         }
 
         $search = trim((string) $this->validated('search')) ?: null;
 
-        return $query
+        return ContentLocale::fromRequest($this)->scope(Guide::query())
             ->searchedFor($search)
             ->when($this->validated('status'), fn (Builder $guides, string $status) => $guides->where('status', $status))
             ->whereNotIn('id', $this->validated('except', []));

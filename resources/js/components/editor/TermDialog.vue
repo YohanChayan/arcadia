@@ -13,6 +13,8 @@ import { Input } from '@/components/ui/input'
 
 const props = defineProps({
     open: { type: Boolean, default: false },
+    // A new term's language; a renamed one keeps its own.
+    locale: { type: String, required: true },
     vocabulary: { type: String, required: true },
     // The term being renamed, or null to add one.
     term: { type: Object, default: null },
@@ -33,7 +35,7 @@ const submit = () => {
 
     props.term
         ? form.put(route('editor.vocabulary.update', { vocabulary: props.vocabulary, term: props.term.id }), options)
-        : form.post(route('editor.vocabulary.store', { vocabulary: props.vocabulary }), options)
+        : form.transform(data => ({ ...data, locale: props.locale })).post(route('editor.vocabulary.store', { vocabulary: props.vocabulary }), options)
 }
 </script>
 

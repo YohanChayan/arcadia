@@ -39,17 +39,18 @@ class PromptFormOptions
     /**
      * The template of this name with every version, oldest first, as `VersionedPromptFiller` takes
      * one — or null where it is not seeded. The screen opens on the latest; the owner can pick another.
+     * `$locale` is the language whose settings fill a price or a step length with no default.
      *
      * @return array{id: int, name: string, versions: list<array<string, mixed>>}|null
      */
-    public function template(string $name): ?array
+    public function template(string $name, string $locale): ?array
     {
         $template = PromptTemplate::query()->where('name', $name)->with('versions.variables')->first();
 
         return $template ? [
             'id' => $template->id,
             'name' => $template->name,
-            'versions' => $template->versions->map(fn (PromptVersion $version) => $this->version($version))->all(),
+            'versions' => $template->versions->map(fn (PromptVersion $version) => $this->version($version, $locale))->all(),
         ] : null;
     }
 
@@ -80,11 +81,11 @@ class PromptFormOptions
 
     /**
      * A version as a fill-in form needs it, each variable with what its field starts filled with:
-     * its own default, or — a price or a step length with none — what this language's settings say.
+     * its own default, or — a price or a step length with none — what `$locale`'s settings say.
      *
      * @return array<string, mixed>
      */
-    public function version(PromptVersion $version): array
+    public function version(PromptVersion $version, string $locale): array
     {
         $setting = null;
 
@@ -99,8 +100,8 @@ class PromptFormOptions
                 'type' => $variable->type->value,
                 'required' => $variable->required,
                 'default' => filled($variable->default_value) ? $variable->default_value : match ($variable->type) {
-                    PromptVariableType::PRICE => $this->price($setting ??= Setting::forLocale(app()->getLocale())),
-                    PromptVariableType::STEP_LENGTH => ($setting ??= Setting::forLocale(app()->getLocale()))->stepLengthLabel(),
+                    PromptVariableType::PRICE => $this->price($setting ??= Setting::forLocale($locale)),
+                    PromptVariableType::STEP_LENGTH => ($setting ??= Setting::forLocale($locale))->stepLengthLabel(),
                     default => $variable->default_value,
                 },
             ])->all(),

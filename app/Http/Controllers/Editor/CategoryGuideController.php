@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The categorizer on the Vocabulary screen: which of this locale's guides a category holds, filed
+ * The categorizer on the Vocabulary screen: which of its own language's guides a category holds, filed
  * several at once or unfiled one by one.
  *
  * Each guide is saved on its own rather than with one bulk update, so `Guide::updated` fires and
@@ -43,6 +43,6 @@ class CategoryGuideController
 
     private function category(int $term): Category
     {
-        return Category::query()->where('locale', app()->getLocale())->findOrFail($term);
+        return Category::query()->findOrFail($term);
     }
 }

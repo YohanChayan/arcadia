@@ -7,10 +7,10 @@ use App\Models\Phrase;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * This language's motivation phrases, added, changed and deleted here. They are listed in the
- * vocabulary screen's phrases tab; a guide chooses its own in its form.
+ * The motivation phrases, added, changed and deleted here. They are listed in the vocabulary
+ * screen's phrases tab, one language at a time; a guide chooses its own in its form.
  *
- * A phrase of a language not being edited is a 404 here, whatever id is in the URL.
+ * A phrase opens by id whatever its language; a new one is in the language its form chose.
  */
 class PhraseController
 {
@@ -22,28 +22,24 @@ class PhraseController
 
     public function store(PhraseRequest $request): RedirectResponse
     {
-        Phrase::create(['locale' => app()->getLocale(), ...$request->validated()]);
+        Phrase::create($request->validated());
 
         return back()->with('success', __('editor.phrases.flash.saved'));
     }
 
-    public function update(PhraseRequest $request, int $phrase): RedirectResponse
+    public function update(PhraseRequest $request, Phrase $phrase): RedirectResponse
     {
-        $this->find($phrase)->update($request->validated());
+        // Its language is fixed once it exists.
+        $phrase->update($request->safe()->except('locale'));
 
         return back()->with('success', __('editor.phrases.flash.saved'));
     }
 
     /** Taken from every guide that chose it; the guides stay. */
-    public function destroy(int $phrase): RedirectResponse
+    public function destroy(Phrase $phrase): RedirectResponse
     {
-        $this->find($phrase)->delete();
+        $phrase->delete();
 
         return back()->with('success', __('editor.phrases.flash.deleted'));
-    }
-
-    private function find(int $id): Phrase
-    {
-        return Phrase::query()->where('locale', app()->getLocale())->findOrFail($id);
     }
 }

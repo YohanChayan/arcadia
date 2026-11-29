@@ -1,36 +1,57 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Site settings' first tab, and where its nav item lands. The section's other tabs are
- * site-wide; this one is per language.
+ * site-wide; this one is per language — every language on one screen, whatever the screen's
+ * language (ADR 0027), saved together.
  *
- * This host's settings: the price the landing page offers a guide at, in dollars — shown beside
- * its button and in its popup; nothing is charged through the site — and a short note shown
- * beside the price wherever it appears (`BCV`). New display options join this form.
- *
- * And how long a step of a new guide should take to watch: the default its research prompt
- * starts at, changed per guide when that prompt is filled.
+ * Two unrelated settings, so two panels, each a row per language rather than a form per
+ * language: the price the landing page offers a guide at (per audience inside its language —
+ * only `default` today; a country audience, Spanish for Venezuela or Mexico, would add a row
+ * here and the server would learn to store it then), and how long a video step of a new guide
+ * should take, the default its research prompt starts at.
  */
 import { useForm } from '@inertiajs/vue3'
 import PageHeader from '@/components/common/PageHeader.vue'
 import EditorTitle from '@/components/editor/EditorTitle.vue'
 import EditorBreadcrumb from '@/components/editor/EditorBreadcrumb.vue'
 import SiteSettingsTabs from '@/components/editor/SiteSettingsTabs.vue'
-import Eyebrow from '@/components/common/Eyebrow.vue'
-import Price from '@/components/landing/Price.vue'
-import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import PriceField from '@/components/editor/settings/PriceField.vue'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import type { AudienceKey, Locale, LocaleSettingsRow, SettingsForm } from '@/types'
 
-const props = defineProps({
-    price: { type: String, required: true },
-    priceNote: { type: String, default: null },
-    stepMin: { type: Number, required: true },
-    stepMax: { type: Number, required: true },
-})
+const props = defineProps<{
+    // Each language's row, as the server keeps it.
+    settings: Record<Locale, LocaleSettingsRow>;
+}>()
 
-const form = useForm({ price: props.price, price_note: props.priceNote ?? '', step_min_minutes: props.stepMin, step_max_minutes: props.stepMax })
+const locales = Object.keys(props.settings) as Locale[]
 
-const submit = () => form.put(route('editor.settings.update'), { preserveScroll: true })
+// The audiences each language has. Only `default` until a country needs its own.
+const audiencesOf = (_locale: Locale): AudienceKey[] => ['default']
+
+const form = useForm<SettingsForm>(Object.fromEntries(locales.map(locale => {
+    const { price, price_note, step_min_minutes, step_max_minutes } = props.settings[locale]
+
+    return [locale, { audiences: { default: { price, price_note: price_note ?? '' } }, step_min_minutes, step_max_minutes }]
+})) as SettingsForm)
+
+// Errors come back keyed as the server knows them: `settings.{locale}.{field}`.
+const errorFor = (locale: Locale, ...fields: string[]): string | undefined =>
+    fields.map(field => form.errors[`settings.${locale}.${field}` as keyof typeof form.errors]).find(Boolean)
+
+// The server keeps one row per language: its `default` audience's price and its step length.
+const submit = () => form
+    .transform(data => ({
+        settings: Object.fromEntries(locales.map(locale => [locale, {
+            ...data[locale].audiences.default,
+            step_min_minutes: data[locale].step_min_minutes,
+            step_max_minutes: data[locale].step_max_minutes,
+        }])),
+    }))
+    .put(route('editor.settings.update'), { preserveScroll: true })
+
+const languageName = (locale: Locale): string => `editor.common.language.names.${locale}`
 </script>
 
 <template>
@@ -43,49 +64,67 @@ const submit = () => form.put(route('editor.settings.update'), { preserveScroll:
 
         <SiteSettingsTabs active="host" />
 
-        <p class="mb-4 max-w-md text-sm text-ink-3">{{ $t('editor.settings.tabs.host_scope') }}</p>
+        <p class="mb-4 max-w-prose text-sm text-ink-3">{{ $t('editor.settings.tabs.host_scope') }}</p>
 
-        <form class="panel max-w-md p-6 sm:p-8" @submit.prevent="submit">
-            <Field :data-invalid="form.errors.price ? true : undefined">
-                <FieldLabel for="price"><Eyebrow as="span">{{ $t('editor.settings.price') }}</Eyebrow></FieldLabel>
-                <div class="relative">
-                    <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-ink-3" aria-hidden="true">$</span>
-                    <Input id="price" v-model="form.price" type="number" inputmode="decimal" min="0" max="999" step="0.01" class="pl-7 font-mono"
-                           :aria-invalid="form.errors.price ? 'true' : undefined" />
-                </div>
-                <FieldError v-if="form.errors.price">{{ form.errors.price }}</FieldError>
-                <FieldDescription v-else>{{ $t('editor.settings.price_hint') }}</FieldDescription>
-            </Field>
+        <form class="grid max-w-3xl gap-4" @submit.prevent="submit">
+            <section class="panel p-6 sm:p-8" aria-labelledby="settings-price">
+                <h2 id="settings-price" class="mt-0 mb-1 text-lg font-semibold text-ink">{{ $t('editor.settings.price') }}</h2>
+                <p class="mt-0 mb-5 max-w-prose text-sm text-ink-3">{{ $t('editor.settings.price_hint') }}</p>
 
-            <Field class="mt-6" :data-invalid="form.errors.price_note ? true : undefined">
-                <FieldLabel for="price-note"><Eyebrow as="span">{{ $t('editor.settings.price_note') }}</Eyebrow></FieldLabel>
-                <div class="flex items-center gap-3">
-                    <Input id="price-note" v-model="form.price_note" type="text" maxlength="24" autocomplete="off" class="max-w-40 font-mono uppercase"
-                           :placeholder="$t('editor.settings.price_note_placeholder')"
-                           :aria-invalid="form.errors.price_note ? 'true' : undefined" />
-                    <!-- How it reads on the landing page. -->
-                    <Price v-if="Number(form.price) > 0" :amount="`$${Number(form.price)}`" :note="form.price_note.trim() || null" class="text-2xl" aria-hidden="true" />
-                </div>
-                <FieldError v-if="form.errors.price_note">{{ form.errors.price_note }}</FieldError>
-                <FieldDescription v-else>{{ $t('editor.settings.price_note_hint') }}</FieldDescription>
-            </Field>
+                <dl class="m-0 grid gap-4">
+                    <template v-for="locale in locales" :key="locale">
+                        <div v-for="audience in audiencesOf(locale)" :key="audience" :lang="locale"
+                             class="grid gap-x-6 gap-y-1.5 sm:grid-cols-[9rem_1fr] sm:items-center">
+                            <dt>
+                                <label :for="`price-${locale}-${audience}`" class="flex items-center gap-2 text-sm font-medium text-ink">
+                                    <span class="font-mono text-xs font-bold text-ink-3">{{ locale.toUpperCase() }}</span>
+                                    {{ $t(languageName(locale)) }}
+                                    <span v-if="audiencesOf(locale).length > 1" class="text-ink-3">· {{ $t(`editor.settings.audiences.${audience}`) }}</span>
+                                </label>
+                            </dt>
+                            <dd class="m-0">
+                                <PriceField v-model="form[locale].audiences[audience]" :id="`price-${locale}-${audience}`"
+                                            :invalid="Boolean(errorFor(locale, 'price', 'price_note'))" />
+                                <p v-if="errorFor(locale, 'price', 'price_note')" class="mt-1.5 mb-0 text-sm text-destructive">{{ errorFor(locale, 'price', 'price_note') }}</p>
+                            </dd>
+                        </div>
+                    </template>
+                </dl>
+            </section>
 
-            <Field class="mt-6" :data-invalid="form.errors.step_min_minutes || form.errors.step_max_minutes ? true : undefined">
-                <FieldLabel for="step-min"><Eyebrow as="span">{{ $t('editor.settings.step') }}</Eyebrow></FieldLabel>
-                <div class="flex items-center gap-2 text-sm text-ink-2">
-                    <span>{{ $t('editor.settings.step_from') }}</span>
-                    <Input id="step-min" v-model="form.step_min_minutes" type="number" inputmode="numeric" min="1" max="60" step="1" class="w-20 font-mono"
-                           :aria-invalid="form.errors.step_min_minutes ? 'true' : undefined" />
-                    <span>{{ $t('editor.settings.step_to') }}</span>
-                    <Input id="step-max" v-model="form.step_max_minutes" type="number" inputmode="numeric" min="2" max="120" step="1" class="w-20 font-mono"
-                           :aria-label="$t('editor.settings.step_to')" :aria-invalid="form.errors.step_max_minutes ? 'true' : undefined" />
-                    <span>{{ $t('editor.settings.step_minutes') }}</span>
-                </div>
-                <FieldError v-if="form.errors.step_min_minutes || form.errors.step_max_minutes">{{ form.errors.step_min_minutes || form.errors.step_max_minutes }}</FieldError>
-                <FieldDescription v-else>{{ $t('editor.settings.step_hint') }}</FieldDescription>
-            </Field>
+            <section class="panel p-6 sm:p-8" aria-labelledby="settings-step">
+                <h2 id="settings-step" class="mt-0 mb-1 text-lg font-semibold text-ink">{{ $t('editor.settings.step') }}</h2>
+                <p class="mt-0 mb-5 max-w-prose text-sm text-ink-3">{{ $t('editor.settings.step_hint') }}</p>
 
-            <Button type="submit" variant="brand" size="lg" class="mt-6" :disabled="form.processing">{{ $t('editor.settings.save') }}</Button>
+                <dl class="m-0 grid gap-4">
+                    <div v-for="locale in locales" :key="locale" :lang="locale"
+                         class="grid gap-x-6 gap-y-1.5 sm:grid-cols-[9rem_1fr] sm:items-center">
+                        <dt>
+                            <label :for="`step-min-${locale}`" class="flex items-center gap-2 text-sm font-medium text-ink">
+                                <span class="font-mono text-xs font-bold text-ink-3">{{ locale.toUpperCase() }}</span>
+                                {{ $t(languageName(locale)) }}
+                            </label>
+                        </dt>
+                        <dd class="m-0">
+                            <div class="flex items-center gap-2 text-sm text-ink-2">
+                                <span>{{ $t('editor.settings.step_from') }}</span>
+                                <Input :id="`step-min-${locale}`" v-model="form[locale].step_min_minutes" type="number" inputmode="numeric" min="1" max="60" step="1"
+                                       class="w-20 font-mono" :aria-invalid="errorFor(locale, 'step_min_minutes') ? 'true' : undefined" />
+                                <span>{{ $t('editor.settings.step_to') }}</span>
+                                <Input v-model="form[locale].step_max_minutes" type="number" inputmode="numeric" min="2" max="120" step="1"
+                                       class="w-20 font-mono" :aria-label="$t('editor.settings.step_to')"
+                                       :aria-invalid="errorFor(locale, 'step_max_minutes') ? 'true' : undefined" />
+                                <span>{{ $t('editor.settings.step_minutes') }}</span>
+                            </div>
+                            <p v-if="errorFor(locale, 'step_min_minutes', 'step_max_minutes')" class="mt-1.5 mb-0 text-sm text-destructive">{{ errorFor(locale, 'step_min_minutes', 'step_max_minutes') }}</p>
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <div>
+                <Button type="submit" variant="brand" size="lg" :disabled="form.processing">{{ $t('editor.settings.save') }}</Button>
+            </div>
         </form>
     </div>
 </template>

@@ -3,7 +3,7 @@
 return [
     'title' => 'Ajustes del sitio',
     'description' => 'Cómo está configurado este sitio y si está funcionando bien.',
-    'tabs' => ['label' => 'Secciones de los ajustes del sitio', 'host' => 'Precio y guías', 'health' => 'Salud', 'logs' => 'Registros', 'agents' => 'Agentes', 'mail' => 'Correo', 'host_scope' => 'Solo el sitio de este idioma. Las demás secciones son iguales en los dos editores.'],
+    'tabs' => ['label' => 'Secciones de los ajustes del sitio', 'host' => 'Precio y guías', 'health' => 'Salud', 'logs' => 'Registros', 'agents' => 'Agentes', 'mail' => 'Correo', 'host_scope' => 'Cada idioma tiene los suyos, sea cual sea el idioma del editor. Las demás secciones son iguales para los dos.'],
     'logs' => [
         'title' => 'Registro de errores',
         'hint' => 'Errores y peores desde laravel.log, solo de este entorno. Se muestra la primera línea de cada uno: la traza completa está en el archivo.',
@@ -165,16 +165,19 @@ return [
             'body' => 'Esta es una prueba desde Ajustes del sitio → Salud, enviada a las :time. Si la estás leyendo, el correo saliente funciona.',
         ],
     ],
-    'price' => 'Precio de una guía (USD)',
-    'price_hint' => 'Se muestra junto al botón «Pide tu guía» y en su ventana. El sitio no cobra nada: solo lo anuncia. En blanco o 0, no se muestra ningún precio.',
+    'price' => 'Precio de una guía',
+    'price_hint' => 'En dólares, junto al botón «Pide tu guía» y en su ventana. El sitio no cobra nada: solo lo anuncia. La nota es opcional y corta, por ejemplo «BCV» para que en Venezuela se lea a la tasa del Banco Central.',
+    'price_amount' => 'Precio en dólares',
     'price_note' => 'Nota junto al precio',
-    'price_note_placeholder' => 'BCV',
-    'price_note_hint' => 'Opcional y corta, junto al precio donde aparezca. Por ejemplo «BCV», para que en Venezuela se lea a la tasa del Banco Central.',
+    'price_note_placeholder' => 'Nota',
+    'price_hidden' => 'En blanco o 0: no se muestra ningún precio.',
     'step' => 'Duración de un paso en video',
     'step_from' => 'De',
     'step_to' => 'a',
     'step_minutes' => 'minutos',
     'step_hint' => 'Lo que el prompt de investigación pide que dure cada paso de una guía nueva. El prompt de cada guía empieza en este valor y se puede cambiar para esa guía.',
+    // Who a language's settings are for; only `default` until a country needs its own.
+    'audiences' => ['default' => 'General'],
     'save' => 'Guardar',
     'flash' => ['saved' => 'Ajustes guardados.'],
 ];

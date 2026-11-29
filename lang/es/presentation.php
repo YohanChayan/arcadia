@@ -5,6 +5,8 @@ return [
     'preview' => 'Vista previa: esto es lo que el enlace muestra a quien no puede leer la guía. Desde aquí no se envía nada.',
     'back' => 'Arcadia',
     'goals' => 'Lo que podrás hacer',
+    'stages' => 'Lo que recorre la guía',
+    'stages_count' => '{1} :count etapa|[2,*] :count etapas',
     'sign_in' => [
         'title' => 'Entra para inscribirte',
         'body' => 'Entra con tu cuenta de Google para pedir esta guía. Si ya es tuya, al entrar se abre.',

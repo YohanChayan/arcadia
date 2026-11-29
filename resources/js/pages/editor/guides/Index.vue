@@ -17,6 +17,7 @@ import EditorBreadcrumb from '@/components/editor/EditorBreadcrumb.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import PaginationControls from '@/components/common/PaginationControls.vue'
 import SearchField from '@/components/common/SearchField.vue'
+import LocaleFilter from '@/components/editor/LocaleFilter.vue'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -45,15 +46,12 @@ const props = defineProps({
     // The words searched for, or null for no search.
     search: { type: String, default: null },
     statusCounts: { type: Object, required: true },
-    // Every language's total, { es: 12, en: 8 }; the list itself shows the UI language's.
+    // The language listed — 'es', 'en' or 'all' — preselected to the screen's (ADR 0027). Not
+    // `locale`: that shared prop is the screen's language.
+    contentLocale: { type: String, required: true },
+    // Every language's total, { es: 12, en: 8 }, whatever is listed.
     localeTotals: { type: Object, required: true },
 })
-
-// Each language's tone, as the sidebar's switch had it: Spanish warm, English blue.
-const LOCALE_TONES = {
-    es: 'border-signal/40 bg-signal/15 text-signal',
-    en: 'border-accent/40 bg-accent/15 text-accent',
-}
 
 const levelFor = value => props.levels.find(l => l.value === value)?.label ?? value
 const statusFor = value => props.statuses.find(s => s.value === value) ?? { label: value, tone: 'neutral' }
@@ -119,8 +117,8 @@ const bulkRequest = ref(null)
 
 const askBulk = action => {
     bulkRequest.value = allMatching.value
-        ? { action, all: true, ids: [], except: [...picked.value], status: props.status, search: props.search }
-        : { action, all: false, ids: [...picked.value], except: [], status: null, search: null }
+        ? { action, all: true, ids: [], except: [...picked.value], status: props.status, search: props.search, locale: props.contentLocale }
+        : { action, all: false, ids: [...picked.value], except: [], status: null, search: null, locale: null }
     fromRow.value = false
 }
 
@@ -129,7 +127,7 @@ const askBulk = action => {
 const fromRow = ref(false)
 
 const askPublish = guide => {
-    bulkRequest.value = { action: 'publish', all: false, ids: [guide.id], except: [], status: null, search: null }
+    bulkRequest.value = { action: 'publish', all: false, ids: [guide.id], except: [], status: null, search: null, locale: null }
     fromRow.value = true
 }
 
@@ -156,7 +154,7 @@ const filters = computed(() => [
 ])
 
 const query = (overrides = {}) => {
-    const params = { status: props.status, search: props.search, ...overrides }
+    const params = { status: props.status, search: props.search, locale: props.contentLocale, ...overrides }
     return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== ''))
 }
 
@@ -164,6 +162,12 @@ const query = (overrides = {}) => {
 const filterBy = status => {
     clearSelection()
     router.get(route('editor.guides.index'), query({ status, page: undefined }), { preserveScroll: true })
+}
+
+// Another language, from the first page, with nothing selected.
+const filterByLocale = locale => {
+    clearSelection()
+    router.get(route('editor.guides.index'), query({ locale, page: undefined }), { preserveScroll: true })
 }
 
 // When the owner asks — Enter or the button — from the first page; the state is kept so the box keeps its focus.
@@ -188,22 +192,14 @@ const goToPage = page => router.get(route('editor.guides.index'), query({ page }
 
         <PageHeader :title="$t('editor.guides.title')" :description="$t('editor.guides.description')" :count="guides.total">
             <template #actions>
-                <Link :href="route('editor.guides.create')" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
+                <Link :href="route('editor.guides.create', contentLocale === 'all' ? {} : { locale: contentLocale })" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
                     <Plus :size="16" aria-hidden="true" />
                     {{ $t('editor.guides.new') }}
                 </Link>
             </template>
         </PageHeader>
 
-        <ul :aria-label="$t('editor.common.language.label')" class="mb-4 flex list-none flex-wrap gap-1 p-0">
-            <li v-for="locale in ['es', 'en']" :key="locale" :lang="locale"
-                class="flex items-center gap-2 rounded-control border px-2.5 py-1 text-sm"
-                :class="locale === $page.props.locale ? LOCALE_TONES[locale] : 'border-rule text-ink-3'">
-                <span class="font-mono text-xs font-bold">{{ locale.toUpperCase() }}</span>
-                <span>{{ $t(`editor.common.language.names.${locale}`) }}</span>
-                <span class="font-semibold tabular-nums">{{ localeTotals[locale] ?? 0 }}</span>
-            </li>
-        </ul>
+        <LocaleFilter :model-value="contentLocale" :totals="localeTotals" class="mb-4" @update:model-value="filterByLocale" />
 
         <SearchField v-model="searchTerm" class="mb-3 max-w-md"
                      :label="$t('editor.guides.search.label')" :button-label="$t('editor.guides.search.submit')"

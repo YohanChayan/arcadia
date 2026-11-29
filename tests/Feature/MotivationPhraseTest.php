@@ -178,19 +178,20 @@ class MotivationPhraseTest extends TestCase
         $this->get($url)->assertInertia(fn ($page) => $page->where('celebration', null));
     }
 
-    public function test_the_owner_keeps_this_languages_phrases_and_chooses_a_guides(): void
+    public function test_the_owner_keeps_each_languages_phrases_and_chooses_a_guides(): void
     {
         $this->signInAsOwner();
 
-        $this->post('/editor/phrases', ['moment' => 'start', 'text' => '  Arranca hoy.  '])->assertSessionHasNoErrors();
+        $this->post('/editor/phrases', ['moment' => 'start', 'text' => 'Arranca hoy.'])->assertSessionHasErrors('locale');
+        $this->post('/editor/phrases', ['locale' => 'es', 'moment' => 'start', 'text' => '  Arranca hoy.  '])->assertSessionHasNoErrors();
         $phrase = Phrase::sole();
         $this->assertSame(['es', 'Arranca hoy.'], [$phrase->locale, $phrase->text]);
 
         $this->put("/editor/phrases/{$phrase->id}", ['moment' => 'progress', 'text' => 'Sigue así.']);
         $this->assertSame(PhraseMoment::PROGRESS, $phrase->fresh()->moment);
 
-        $this->post('/editor/phrases', ['moment' => 'start', 'text' => str_repeat('x', Phrase::MAX_LENGTH + 1)])->assertSessionHasErrors('text');
-        $this->post('/editor/phrases', ['moment' => 'whenever', 'text' => 'x'])->assertSessionHasErrors('moment');
+        $this->post('/editor/phrases', ['locale' => 'es', 'moment' => 'start', 'text' => str_repeat('x', Phrase::MAX_LENGTH + 1)])->assertSessionHasErrors('text');
+        $this->post('/editor/phrases', ['locale' => 'es', 'moment' => 'whenever', 'text' => 'x'])->assertSessionHasErrors('moment');
 
         // A guide chooses it in its form; another language's phrase is refused.
         $english = Phrase::create(['locale' => 'en', 'moment' => PhraseMoment::START, 'text' => 'Go.']);
@@ -213,9 +214,13 @@ class MotivationPhraseTest extends TestCase
             ->component('editor/vocabulary/Index')
             ->has('phrases', 1)
             ->where('phrases.0.guides_count', 1));
+        $this->get('/editor/vocabulary?locale=en')->assertInertia(fn ($page) => $page
+            ->where('contentLocale', 'en')->where('locale', 'es')
+            ->where('phrases.0.text', 'Go.'));
 
-        // Not this editor's language: not found.
-        $this->delete("/editor/phrases/{$english->id}")->assertNotFound();
+        // Another language's phrase is reached by id too.
+        $this->delete("/editor/phrases/{$english->id}")->assertRedirect();
+        $this->assertModelMissing($english);
 
         $this->delete("/editor/phrases/{$phrase->id}")->assertRedirect();
         $this->assertSame(0, $this->guide->phrases()->count());

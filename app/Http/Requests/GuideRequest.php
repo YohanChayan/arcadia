@@ -12,9 +12,9 @@ use Illuminate\Validation\Rule;
 /**
  * A guide's description, for store and update alike.
  *
- * Category, topics and phrases must be in the guide's language — its own on update, the UI
- * language on create — so a Spanish guide can only be filed under Spanish terms. Goals are
- * the guide's own lines of text, written here (ADR 0020).
+ * Category, topics and phrases must be in the guide's language — its own on update, the one the
+ * form chose on create (ADR 0027) — so a Spanish guide can only be filed under Spanish terms.
+ * Goals are the guide's own lines of text, written here (ADR 0020).
  */
 class GuideRequest extends FormRequest
 {
@@ -25,9 +25,12 @@ class GuideRequest extends FormRequest
 
     public function rules(): array
     {
-        $locale = $this->route('guide')?->locale ?? app()->getLocale();
+        $guide = $this->route('guide');
+        $locale = $guide?->locale ?? (string) $this->input('locale');
 
         return [
+            // Chosen once, on create: a guide's language is fixed (`SaveGuide`).
+            'locale' => [Rule::requiredIf($guide === null), Rule::in(config('site.locales'))],
             'title' => ['required', 'string', 'max:160'],
             'level' => ['required', Rule::enum(Level::class)],
             'status' => ['required', Rule::enum(GuideStatus::class)],

@@ -159,7 +159,9 @@ unique — is its route key. `rotateLinkToken()` revokes a link that travelled t
 `draft` until the owner publishes.
 
 **The catalogue** (`/guides`, `CatalogueController`, ADR 0023) lists the screens' language's
-guides that `Guide::scopeListed()` admits: published, with a released version, **open for
+guides unless the visitor picks the other or both under the lead (`?locale=es|en|all`,
+`ContentLocale`, ADR 0027; with both, each tile names its guide's language), of those
+`Guide::scopeListed()` admits: published, with a released version, **open for
 enrollment and `in_catalogue`** (ADR 0024). `in_catalogue` is on by default and switched on the
 Readers screen only while the guide is open: off keeps an open guide to its link, still taking
 requests from it. A guide made for one person is never opened, so it never appears. The sales
@@ -248,10 +250,11 @@ only for a signed-in reader of it, or the owner** (`GuidePageController`). The l
 guide's address, no longer its permission.
 
 Anyone else is shown **what the guide is about** (ADR 0022), on `GuidePresentation`
-(`GuidePresentation`): its cover, title, level, category, goals and **pitch** (`guides.pitch`, a
+(`GuidePresentation`): its cover, title, level, category, goals, **pitch** (`guides.pitch`, a
 few lines the owner writes on the guide's Presentation screen — not the greeting, which is written
-to a reader). **Never what is in it**: no section, stage or item, no greeting, no readers, and no
-price. It answers 200, `noindex`, with its own canonical, and its link preview is the cover's
+to a reader) and **its stages' titles**, in order, from the released version — the outline.
+**Never what is in it**: no section, no stage's goal, card or item, no greeting, no readers, and
+no price. It answers 200, `noindex`, with its own canonical, and its link preview is the cover's
 `share` crop once there is one — Arcadia's own image until then. By `state`:
 
 - **Signed out** → `sign_in`: a **Sign in** button (`?signin=1`) that comes back to the link —
@@ -484,16 +487,22 @@ request's prompt. They were registered terms until 2026-10-16.
 ## The editor
 
 The owner's screens, under `/editor` (`routes/editor.php`, named `editor.*`, behind
-`role:admin`). **The screens' language decides what is listed** (ADR 0025): with the profile
-menu's switch on Spanish, the editor lists and files under Spanish guides, terms, phrases and
-settings. The guides list shows each language's total, so the other language's guides are
-visible as a number. **A guide's own screens** (`/editor/guides/{id}/…`) open whatever its
-language, by id, and offer its language's categories, topics and phrases.
+`role:admin`). **The content's language is explicit** (ADR 0027): the profile menu's switch
+picks the screens' words and only preselects. The lists — dashboard, guides, requests, readers —
+take `?locale=es|en|all` (`ContentLocale`, shown by `components/editor/LocaleFilter.vue`), the
+screen's language when none is asked for; the guides list also shows each language's total.
+The vocabulary works in one language at a time (`ContentLocale::single()`), and a new term or
+phrase is filed in the one shown. A new guide or request is in the language its form chose, and
+validation checks its terms against that language. **Any record opens by id whatever its
+language** — a guide's own screens (`/editor/guides/{id}/…`), a request, a term, a phrase — and
+offers its own language's categories, topics, phrases and settings. The page prop is
+`contentLocale`, never `locale`, which is the shared prop for the screens' language.
 
 - **Dashboard** (`Editor\EditorHomeController`, `/editor`), where an owner's sign-in
   lands: new and total
   requests, published and draft guides, the price, the five latest requests with their reply
-  links and the five guides last edited — every figure counted from this language's rows. Below them,
+  links and the five guides last edited — every figure counted from the chosen language's rows,
+  or both (`?locale=all`). Below them,
   **Guide pages**: for each guide open for enrollment or with any figure, its presentation's
   **visits**, **requests** and **enrolled** (requests approved), over the last 30 days or since the
   start (`?window=all`), and the requests still waiting — see § Readers.
@@ -557,8 +566,14 @@ language, by id, and offer its language's categories, topics and phrases.
   answered. A middle stage, `prompted`, went on 2026-10-22, when the prompt moved onto the guide;
   a request's `prompt_*` columns still hold what was copied before then, and a guide started from
   such a request inherits it. See below.
-- **Settings** (`Editor\SettingsController`, `/editor/settings`): this language's `guide_settings` row
-  — the **price** a guide is offered at, in dollars, shown beside the landing page's button and
+- **Settings** (`Editor\SettingsController`, `/editor/settings`): every language's `guide_settings`
+  row on one screen, whatever the screen's language, saved together as `settings.{locale}.{field}`
+  (ADR 0027). The screen is one panel per setting, a row per language in each: the price (amount
+  and note in one field, `components/editor/settings/PriceField.vue`) per audience inside its
+  language, and the step length per language (`resources/js/types/settings.ts`). `default`, the
+  language's row, is the only audience, and a country audience would be added in the frontend and
+  the server at once. A new field joins `SettingsRequest::FIELDS`, the types and the page, with its
+  column. The row holds the **price** a guide is offered at, in dollars, shown beside the landing page's button and
   in its popup, and an optional **price note** (`price_note`, up to 24 characters) shown beside
   it wherever it appears, through `components/landing/Price.vue` — `BCV`, so a reader in
   Venezuela reads the dollar at the central bank's rate. New display options join this row and
@@ -806,7 +821,8 @@ group's `where()`, never with a global `Route::pattern`, which would reach Forti
 **One language, kept in the session.** `PUT /language` (`LanguageController`) writes it, from
 `LanguageSwitch` on the public and reader bars and from the editor's profile menu.
 `ResolveLocale` applies it on every request, else Spanish (`site.default_locale`), and never the
-browser's or the account's. The shared `locale` prop reports it. `laravel-vue-i18n` loads one
+browser's or the account's. The shared `locale` prop reports it. It decides the words on screen
+and what a list preselects, never what can be reached (ADR 0027, § The editor). `laravel-vue-i18n` loads one
 language's messages at boot, so `app.js` loads the new one whenever a visit arrives in
 another: on `success` and on `navigate`, because a visit back to the same address replaces its
 history entry and Inertia fires no `navigate` for it.

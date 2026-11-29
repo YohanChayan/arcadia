@@ -1,8 +1,8 @@
 <script setup>
 /**
  * A guide's description, for create and edit alike: title, level, status, category, topics and
- * goals. The language is the host's and is not a field. The guide's content is edited on its
- * own screen.
+ * goals. A new guide's language is chosen by the page around it and sent with it (ADR 0027);
+ * an existing guide keeps its own. The guide's content is edited on its own screen.
  *
  * Goals are the guide's own words — one per line, nothing to register first (ADR 0020); topics
  * and the category are the shared vocabulary they are filed under. The motivation phrases it
@@ -26,6 +26,8 @@ import { Switch } from '@/components/ui/switch'
 
 const props = defineProps({
     guide: { type: Object, default: null },
+    // A new guide's language; an existing guide keeps its own and sends none.
+    locale: { type: String, default: null },
     levels: { type: Array, required: true },
     statuses: { type: Array, required: true },
     categories: { type: Array, required: true },
@@ -43,6 +45,7 @@ const isEdit = props.guide !== null
 const NO_CATEGORY = 'none'
 
 const form = useForm({
+    ...(isEdit ? {} : { locale: props.locale }),
     title: props.guide?.title ?? '',
     level: props.guide?.level ?? props.levels[0]?.value,
     status: props.guide?.status ?? 'draft',

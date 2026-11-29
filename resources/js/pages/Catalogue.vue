@@ -10,11 +10,15 @@
  * is no "see all". The chips above stick to the top and jump to a section, the one in view lit.
  * With a single section there is nothing to jump between: no chips and no heading.
  *
+ * The screen's language's guides are listed unless the visitor picks the other or both, under the
+ * lead (`?locale=`, ADR 0027); with both, each tile says its guide's language.
+ *
  * Each section in one of the mark's hues (`--aurora-*`), by its category's place, as the landing's
  * topics are. A guide not there is asked for from the landing's own popup.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { trans } from 'laravel-vue-i18n'
+import { Link } from '@inertiajs/vue3'
 import { ArrowLeft, Send, Sparkles } from '@lucide/vue'
 import SeoHead from '@/components/common/SeoHead.vue'
 import { Button } from '@/components/ui/button'
@@ -26,8 +30,12 @@ import RequestDialog from '@/components/landing/RequestDialog.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 
 const props = defineProps({
-    // [{ url, title, category (id) | null, goals, pitch, cover: { url, width, height } | null }]
+    // [{ url, title, locale, category (id) | null, goals, pitch, cover: { url, width, height } | null }]
     guides: { type: Array, required: true },
+    // The language listed, 'es', 'en' or 'all'; `locale` is the screen's.
+    contentLocale: { type: String, required: true },
+    // Each language's listed total, { es: 12, en: 3 }.
+    localeTotals: { type: Object, required: true },
     // [{ id, name }] — only those a listed guide is in.
     categories: { type: Array, required: true },
     homeUrl: { type: String, required: true },
@@ -57,6 +65,19 @@ const seo = computed(() => ({
 }))
 
 const base = 'catalogue'
+
+// Each language with a guide listed — and the one shown, even empty — then both; with one
+// language to show there is nothing to pick.
+const languageChoices = computed(() => {
+    const languages = ['es', 'en'].filter(locale => (props.localeTotals[locale] ?? 0) > 0 || locale === props.contentLocale)
+    if (languages.length < 2) return []
+
+    return [...languages, 'all'].map(value => ({
+        value,
+        label: value === 'all' ? trans(`${base}.language.all`) : trans(`${base}.language.names.${value}`),
+        count: value === 'all' ? languages.reduce((sum, locale) => sum + (props.localeTotals[locale] ?? 0), 0) : props.localeTotals[value] ?? 0,
+    }))
+})
 
 
 const hues = ['var(--aurora-3)', 'var(--aurora-1)', 'var(--aurora-5)', 'var(--aurora-2)', 'var(--aurora-6)', 'var(--aurora-4)']
@@ -145,6 +166,20 @@ const asking = ref(false)
                 <p class="mt-2 mb-0 font-medium text-ink-2 sm:text-lg">
                     {{ $t(`${base}.lead`) }}
                 </p>
+                <nav v-if="languageChoices.length" :aria-label="$t(`${base}.language.label`)" class="mt-4">
+                    <ul class="m-0 flex flex-wrap gap-2 p-0">
+                        <li v-for="choice in languageChoices" :key="choice.value" class="list-none">
+                            <Link :href="route('catalogue', { locale: choice.value })" preserve-scroll
+                                  :lang="choice.value === 'all' ? undefined : choice.value"
+                                  :style="{ '--hue': 'var(--accent)' }"
+                                  class="chip text-sm no-underline transition-colors hover:text-ink" :class="contentLocale === choice.value && 'chip-on'"
+                                  :aria-current="contentLocale === choice.value ? 'true' : undefined">
+                                {{ choice.label }}
+                                <span class="font-mono text-xs opacity-70">{{ choice.count }}</span>
+                            </Link>
+                        </li>
+                    </ul>
+                </nav>
             </div>
 
             <!-- The price, once: every guide costs the same. -->
@@ -190,6 +225,10 @@ const asking = ref(false)
                                          loading="lazy" class="block size-full object-cover transition-transform duration-300 group-hover:scale-105">
                                     <HeroPhoto v-else />
                                     <span class="hue-wash absolute inset-0" aria-hidden="true"></span>
+                                    <span v-if="contentLocale === 'all'" :lang="guide.locale"
+                                          class="absolute top-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                                        {{ guide.locale.toUpperCase() }}
+                                    </span>
                                 </div>
                                 <p class="m-0 mt-2 line-clamp-3 text-sm font-semibold leading-snug text-ink-2 transition-colors group-hover:text-ink">
                                     {{ guide.title }}

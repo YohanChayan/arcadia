@@ -102,11 +102,13 @@ class GuideProvenanceTest extends TestCase
         $this->get('/editor/requests')->assertInertia(fn ($page) => $page->where('inquiries.data.0.guide.title', 'Excel'));
     }
 
-    public function test_another_languages_request_cannot_start_a_guide_here(): void
+    public function test_another_languages_request_starts_a_guide_in_its_own_language(): void
     {
         $english = Inquiry::create(['locale' => 'en', 'topic' => 'Excel', 'contact' => 'bob@example.com']);
 
-        $this->post("/editor/requests/{$english->id}/guide")->assertNotFound();
+        $this->post("/editor/requests/{$english->id}/guide")->assertRedirect();
+
+        $this->assertSame('en', Guide::sole()->locale);
     }
 
     public function test_the_guide_says_what_researched_it(): void

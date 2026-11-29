@@ -1,6 +1,6 @@
 # 0025 · One address per page, and the session keeps the language
 
-**Decided** 2026-11-25. **Status** accepted. **Supersedes** ADR 0017's "the language in the URL",
+**Decided** 2026-11-25. **Status** accepted; "the content listed" superseded by ADR 0027. **Supersedes** ADR 0017's "the language in the URL",
 its "one editor per language" and its rejection of "one URL per page, the language from the
 session".
 

@@ -4,11 +4,13 @@ namespace App\Http\Requests;
 
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * A request for a guide — from the landing page's popup, or written by the owner in the editor:
  * what to learn, and one contact — a WhatsApp number or an email, told apart by the `@`. A name
- * only the editor's form asks for. Kept as forgiving as the data allows: a visitor who types `0414-123.45.67`
+ * and a language only the editor's form asks for (ADR 0027): a visitor's request is in the language
+ * they read the page in. Kept as forgiving as the data allows: a visitor who types `0414-123.45.67`
  * meant a number.
  *
  * `website` is a field no person sees: a bot that fills every input fills it too.
@@ -34,6 +36,7 @@ class InquiryRequest extends FormRequest
             'topic' => ['required', 'string', 'min:3', 'max:200'],
             'contact' => ['required', 'string', 'max:160', $this->reachable(...)],
             'name' => ['nullable', 'string', 'max:120'],
+            'locale' => ['nullable', Rule::in(config('site.locales'))],
             'website' => ['prohibited'],
         ];
     }

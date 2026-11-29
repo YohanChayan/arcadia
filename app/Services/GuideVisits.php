@@ -49,13 +49,14 @@ class GuideVisits
     }
 
     /**
-     * Each of the language's guides with what its presentation brought in since then — or ever.
+     * Each of the language's guides — every language's with none — with what its presentation
+     * brought in since then, or ever.
      *
      * @return Collection<int, array{id: int, title: string, open_for_enrollment: bool, visits: int, requests: int, enrollments: int}>
      */
-    public function forLocale(string $locale, ?CarbonInterface $since): Collection
+    public function forLocale(?string $locale, ?CarbonInterface $since): Collection
     {
-        $guides = Guide::query()->where('locale', $locale)->orderBy('title')->get(['id', 'title', 'open_for_enrollment']);
+        $guides = Guide::query()->when($locale, fn ($guides) => $guides->where('locale', $locale))->orderBy('title')->get(['id', 'title', 'open_for_enrollment']);
         $figures = $this->figures($guides->pluck('id'), $since);
 
         return $guides->map(fn (Guide $guide) => [

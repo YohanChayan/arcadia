@@ -10,6 +10,7 @@ import { router } from '@inertiajs/vue3'
 import { trans } from 'laravel-vue-i18n'
 import { ExternalLink, Mail, MessageCircle, Plus } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import LocaleFilter from '@/components/editor/LocaleFilter.vue'
 import EditorTitle from '@/components/editor/EditorTitle.vue'
 import Eyebrow from '@/components/common/Eyebrow.vue'
 import { Badge } from '@/components/ui/badge'
@@ -22,6 +23,8 @@ const props = defineProps({
     recentGuides: { type: Array, required: true },
     // `30` or `all`: the window the presentation figures cover.
     window: { type: String, default: '30' },
+    // The language counted — 'es', 'en' or 'all' — preselected to the screen's (ADR 0027).
+    contentLocale: { type: String, required: true },
     // [{ id, title, open_for_enrollment, visits, requests, enrollments }] — guides open for
     // enrollment or with any figure in the window.
     presentations: { type: Array, default: () => [] },
@@ -58,7 +61,12 @@ const groups = computed(() => [
     },
 ])
 
-const setWindow = value => router.get(route('editor.home'), value === 'all' ? { window: 'all' } : {}, { preserveScroll: true, preserveState: true })
+const filters = (overrides = {}) => Object.fromEntries(Object.entries({ window: props.window, locale: props.contentLocale, ...overrides })
+    .filter(([key, value]) => !(key === 'window' && value === '30')))
+
+const setWindow = value => router.get(route('editor.home'), filters({ window: value }), { preserveScroll: true, preserveState: true })
+
+const setLocale = locale => router.get(route('editor.home'), filters({ locale }), { preserveScroll: true })
 
 const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 </script>
@@ -73,12 +81,14 @@ const formatDate = iso => new Date(iso).toLocaleString(undefined, { day: 'numeri
                     <ExternalLink :size="16" aria-hidden="true" />
                     {{ $t('editor.home.view_site') }}
                 </a>
-                <Link :href="route('editor.guides.create')" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
+                <Link :href="route('editor.guides.create', contentLocale === 'all' ? {} : { locale: contentLocale })" :class="buttonVariants({ variant: 'brand' })" class="no-underline">
                     <Plus :size="16" aria-hidden="true" />
                     {{ $t('editor.guides.new') }}
                 </Link>
             </template>
         </PageHeader>
+
+        <LocaleFilter :model-value="contentLocale" class="mb-4" @update:model-value="setLocale" />
 
         <div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <section v-for="group in groups" :key="group.key" class="panel p-5">

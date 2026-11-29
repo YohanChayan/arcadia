@@ -38,6 +38,8 @@ class GuidePresentationTest extends TestCase
             'greeting' => '¡Hola {nombre}! Esta guía es para ti.',
         ]);
         $this->guide->latestVersion()->sections()->create(['kind' => 'how_to_use', 'title' => 'Secreto del contenido', 'body' => 'x', 'position' => 1]);
+        $this->guide->latestVersion()->stages()->create(['title' => 'Fórmulas', 'goal' => 'Meta secreta dos', 'position' => 2]);
+        $this->guide->latestVersion()->stages()->create(['title' => 'Primeros pasos', 'goal' => 'Meta secreta uno', 'position' => 1]);
         $this->guide->latestVersion()->release();
     }
 
@@ -51,7 +53,7 @@ class GuidePresentationTest extends TestCase
         return User::factory()->admin()->create(['email_verified_at' => now()]);
     }
 
-    public function test_a_signed_out_visitor_sees_what_it_is_about_and_none_of_its_content(): void
+    public function test_a_signed_out_visitor_sees_what_it_is_about_and_its_stage_titles_but_none_of_its_content(): void
     {
         $this->get($this->link())
             ->assertOk()
@@ -62,6 +64,8 @@ class GuidePresentationTest extends TestCase
                 ->where('guide.goals', ['Armar una tabla dinámica'])
                 ->where('guide.pitch', 'Aprende Excel en dos semanas, con videos gratuitos ordenados por etapas.')
                 ->where('guide.cover', null)
+                // The stages' titles, in order — never a stage's goal or what is in it.
+                ->where('guide.stages', ['Primeros pasos', 'Fórmulas'])
                 ->where('noIndex', true)
                 ->where('metaDescription', 'Aprende Excel en dos semanas, con videos gratuitos ordenados por etapas.')
                 // Arcadia's own preview until the guide has a cover.
@@ -70,6 +74,7 @@ class GuidePresentationTest extends TestCase
                 ->missing('stages')
                 ->missing('guide.greeting'))
             ->assertDontSee('Secreto del contenido')
+            ->assertDontSee('Meta secreta uno')
             ->assertDontSee('Esta guía es para ti');
     }
 

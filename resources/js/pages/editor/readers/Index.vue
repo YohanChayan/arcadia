@@ -9,6 +9,7 @@ import { router } from '@inertiajs/vue3'
 import { trans } from 'laravel-vue-i18n'
 import { Clock, Eye, UserRound, Users } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import LocaleFilter from '@/components/editor/LocaleFilter.vue'
 import EditorTitle from '@/components/editor/EditorTitle.vue'
 import EditorBreadcrumb from '@/components/editor/EditorBreadcrumb.vue'
 import DataTable from '@/components/common/DataTable.vue'
@@ -72,6 +73,9 @@ const filtered = computed(() => Boolean(props.filters.search || props.filters.ac
         <EditorBreadcrumb :trail="[{ label: $t('editor.reader_directory.title') }]" />
 
         <PageHeader :title="$t('editor.reader_directory.title')" :description="$t('editor.reader_directory.description')" :count="totals.readers" />
+
+        <LocaleFilter :model-value="filters.locale" class="mb-3"
+                      @update:model-value="locale => router.get(route('editor.readers.directory'), query({ locale, page: undefined }), { preserveScroll: true })" />
 
         <div class="mb-4 flex flex-wrap items-center gap-3">
             <div role="group" :aria-label="$t('editor.reader_directory.access.label')"

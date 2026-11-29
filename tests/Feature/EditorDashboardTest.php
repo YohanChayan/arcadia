@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
- * The editor's home is this language's dashboard: every figure counted from this language's own rows.
+ * The editor's home is one language's dashboard — the screen's unless another or both are asked
+ * for (ADR 0027): every figure counted from that language's own rows.
  */
 class EditorDashboardTest extends TestCase
 {
@@ -49,6 +50,17 @@ class EditorDashboardTest extends TestCase
                 ->where('stats.price', '$3')
                 ->has('latestInquiries', 2)
                 ->where('latestInquiries.0.reply_url', fn ($url) => str_starts_with($url, 'https://wa.me/') || str_starts_with($url, 'mailto:'))
-                ->has('recentGuides', 2));
+                ->has('recentGuides', 2)
+                ->where('contentLocale', 'es'));
+
+        // The other language, or both, without switching the screen.
+        $this->get('/editor?locale=en')->assertInertia(fn ($page) => $page
+            ->where('stats.inquiries', ['pending' => 1, 'total' => 1])
+            ->where('stats.guides.total', 1)
+            ->where('locale', 'es'));
+        $this->get('/editor?locale=all')->assertInertia(fn ($page) => $page
+            ->where('stats.inquiries.total', 3)
+            ->where('stats.guides.total', 3)
+            ->has('recentGuides', 3));
     }
 }

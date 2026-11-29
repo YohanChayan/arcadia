@@ -6,6 +6,7 @@ use App\Enums\PromptSectionKind;
 use App\Enums\PromptVariableType;
 use App\Http\Requests\PromptTemplateRequest;
 use App\Models\PromptTemplate;
+use App\Services\ContentLocale;
 use App\Services\PromptFormOptions;
 use App\Services\PromptRenderer;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class PromptTemplateController
     public function show(Request $request, PromptTemplate $template, PromptFormOptions $options, PromptRenderer $renderer): Response
     {
         $latest = $template->latestVersion();
+        $locale = ContentLocale::fromRequest($request)->single();
         $version = $request->filled('version')
             ? $template->versions()->where('number', $request->integer('version'))->firstOrFail()
             : $latest;
@@ -71,9 +73,10 @@ class PromptTemplateController
                 'value' => $type->value,
                 'label' => __("editor.prompts.types.{$type->value}"),
             ], PromptVariableType::cases()),
-            // For the "Probar" panel, which fills this version like a request's popup does.
-            'fillVersion' => $options->version($version),
-            'choices' => $options->choices(app()->getLocale()),
+            // For the "Probar" panel, which fills this version like a request's popup does, in the
+            // language asked for, else the screen's.
+            'fillVersion' => $options->version($version, $locale),
+            'choices' => $options->choices($locale),
         ]);
     }
 

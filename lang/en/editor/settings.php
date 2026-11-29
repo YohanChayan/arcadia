@@ -3,7 +3,7 @@
 return [
     'title' => 'Site settings',
     'description' => 'How this site is set up, and whether it is running well.',
-    'tabs' => ['label' => 'Site settings sections', 'host' => 'Price and guides', 'health' => 'Health', 'logs' => 'Logs', 'agents' => 'Agents', 'mail' => 'Mail', 'host_scope' => 'This language\'s site only. The other sections are the same in both editors.'],
+    'tabs' => ['label' => 'Site settings sections', 'host' => 'Price and guides', 'health' => 'Health', 'logs' => 'Logs', 'agents' => 'Agents', 'mail' => 'Mail', 'host_scope' => 'Each language has its own, whatever the editor\'s language. The other sections are the same for both.'],
     'logs' => [
         'title' => 'Error log',
         'hint' => 'Errors and worse from laravel.log, this environment only. Only the first line of each is shown: the full trace is in the file.',
@@ -165,16 +165,19 @@ return [
             'body' => 'This is a test from Site settings → Health, sent at :time. If you are reading it, outgoing mail works.',
         ],
     ],
-    'price' => 'Price of a guide (USD)',
+    'price' => 'Price of a guide',
+    'price_hint' => 'In dollars, beside the "Get your guide" button and in its popup. The site charges nothing: it only states it. The note is optional and short, for example "BCV" so that in Venezuela it reads at the Central Bank rate.',
+    'price_amount' => 'Price in dollars',
     'price_note' => 'Note beside the price',
-    'price_note_placeholder' => 'BCV',
-    'price_note_hint' => 'Optional and short, beside the price wherever it shows. For example "BCV", so that in Venezuela it reads at the Central Bank rate.',
-    'price_hint' => 'Shown beside the "Get your guide" button and in its popup. The site charges nothing: it only states it. Blank or 0 shows no price at all.',
+    'price_note_placeholder' => 'Note',
+    'price_hidden' => 'Blank or 0: no price is shown.',
     'step' => 'Length of a video step',
     'step_from' => 'From',
     'step_to' => 'to',
     'step_minutes' => 'minutes',
     'step_hint' => 'What the research prompt asks each step of a new guide to take. A guide\'s prompt starts at it and can be changed for that guide.',
+    // Who a language's settings are for; only `default` until a country needs its own.
+    'audiences' => ['default' => 'General'],
     'save' => 'Save',
     'flash' => ['saved' => 'Settings saved.'],
 ];

@@ -4,8 +4,9 @@
  *
  * Each layout passes its own `nav`; an empty `nav` renders no navigation at all.
  *
- * The profile menu holds the language (`language`, kept in the session): the words on screen and,
- * in the editor, the guides, requests and settings listed.
+ * The profile menu holds the language (`language`, kept in the session): the words on screen, and
+ * which language a list preselects. It never decides what can be reached — the editor's lists
+ * filter by language on their own (`LocaleFilter`, ADR 0027).
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
@@ -69,8 +70,7 @@ const logout = () => router.post(route('logout'))
                     </Button>
                 </div>
 
-                <!-- Whatever a layout needs said above its navigation — Arcadia's editor: which
-                     language's editor this is, and the way to the other. -->
+                <!-- Whatever a layout needs said above its navigation. -->
                 <slot name="context" />
 
                 <nav v-if="props.nav.length" class="space-y-1" :aria-label="$t(navLabel)">

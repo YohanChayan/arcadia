@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const props = defineProps({
+    // The language shown, which a new phrase is in.
+    locale: { type: String, required: true },
     // [{ id, moment, text, guides_count }]
     phrases: { type: Array, required: true },
     // [{ value, label }], in the order they come in a reader's path.
@@ -32,7 +34,7 @@ const groups = computed(() => props.moments.map(moment => ({
 
 const form = useForm({ moment: props.moments[0]?.value, text: '' })
 
-const add = () => form.post(route('editor.phrases.store'), {
+const add = () => form.transform(data => ({ ...data, locale: props.locale })).post(route('editor.phrases.store'), {
     preserveScroll: true,
     // Keeps the moment, for adding several to the same one.
     onSuccess: () => form.reset('text'),

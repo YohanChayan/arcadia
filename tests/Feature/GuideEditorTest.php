@@ -94,12 +94,13 @@ class GuideEditorTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('search', null)->where('guides.total', 3));
     }
 
-    public function test_a_guide_is_created_in_the_sites_language_with_its_terms(): void
+    public function test_a_guide_is_created_in_the_language_its_form_chose_with_its_terms(): void
     {
         $category = Category::create(['locale' => 'es', 'name' => 'Ofimática']);
         $topic = Topic::create(['locale' => 'es', 'name' => 'Fórmulas']);
 
         $this->post('/editor/guides', [
+            'locale' => 'es',
             'title' => 'Excel para el trabajo',
             'level' => 'intermediate',
             'status' => 'draft',
@@ -175,6 +176,38 @@ class GuideEditorTest extends TestCase
         $this->assertNull($english->fresh());
     }
 
+    public function test_the_list_preselects_the_screens_language_and_filters_by_any(): void
+    {
+        $this->guide('es', 'Excel para el trabajo');
+        $this->guide('en', 'Excel for work');
+
+        $titles = fn (array $query = []) => collect($this->get(route('editor.guides.index', $query))->viewData('page')['props']['guides']['data'])->pluck('title')->all();
+
+        $this->assertSame(['Excel para el trabajo'], $titles());
+        $this->assertSame(['Excel for work'], $titles(['locale' => 'en']));
+        $this->assertCount(2, $titles(['locale' => 'all']));
+        $this->get('/editor/guides?locale=all')->assertInertia(fn ($page) => $page->where('contentLocale', 'all')->where('locale', 'es'));
+    }
+
+    public function test_a_guide_is_created_in_english_from_a_spanish_screen(): void
+    {
+        $spanish = Category::create(['locale' => 'es', 'name' => 'Ofimática']);
+        $english = Category::create(['locale' => 'en', 'name' => 'Office']);
+        $fields = ['locale' => 'en', 'title' => 'Excel for work', 'level' => 'basic', 'status' => 'draft'];
+
+        // The form offers the language asked for.
+        $this->get('/editor/guides/create?locale=en')->assertInertia(fn ($page) => $page
+            ->where('contentLocale', 'en')->where('locale', 'es')
+            ->where('categories', [['id' => $english->id, 'name' => 'Office']]));
+
+        // Its terms must be the chosen language's.
+        $this->post('/editor/guides', [...$fields, 'category_id' => $spanish->id])->assertSessionHasErrors('category_id');
+        $this->post('/editor/guides', [...$fields, 'locale' => 'fr'])->assertSessionHasErrors('locale');
+
+        $this->post('/editor/guides', [...$fields, 'category_id' => $english->id])->assertRedirect(route('editor.guides.index'));
+        $this->assertSame(['en', $english->id], [Guide::sole()->locale, Guide::sole()->category_id]);
+    }
+
     public function test_deleting_a_guide_takes_its_versions_with_it(): void
     {
         $guide = $this->guide();
@@ -187,7 +220,7 @@ class GuideEditorTest extends TestCase
 
     public function test_vocabulary_terms_are_added_renamed_and_deleted_in_this_language(): void
     {
-        $this->post('/editor/vocabulary/categories', ['name' => 'Ofimática'])->assertRedirect();
+        $this->post('/editor/vocabulary/categories', ['locale' => 'es', 'name' => 'Ofimática'])->assertRedirect();
 
         $category = Category::sole();
         $this->assertSame(['es', 'ofimatica'], [$category->locale, $category->slug]);
@@ -205,10 +238,12 @@ class GuideEditorTest extends TestCase
         Category::create(['locale' => 'en', 'name' => 'Office']);
 
         // "excel" is the same slug as "Excel": refused.
-        $this->post('/editor/vocabulary/categories', ['name' => 'excel'])->assertSessionHasErrors('slug');
+        $this->post('/editor/vocabulary/categories', ['locale' => 'es', 'name' => 'excel'])->assertSessionHasErrors('slug');
 
         // The English list's "Office" does not block a Spanish one.
-        $this->post('/editor/vocabulary/categories', ['name' => 'Office'])->assertSessionHasNoErrors();
+        $this->post('/editor/vocabulary/categories', ['locale' => 'es', 'name' => 'Office'])->assertSessionHasNoErrors();
+        // But blocks another English one, whatever the screen's language.
+        $this->post('/editor/vocabulary/categories', ['locale' => 'en', 'name' => 'office'])->assertSessionHasErrors('slug');
     }
 
     public function test_an_unknown_vocabulary_is_not_a_route(): void
@@ -284,7 +319,7 @@ class GuideEditorTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
-    public function test_the_categorizer_stays_within_this_language(): void
+    public function test_the_categorizer_stays_within_the_categorys_language(): void
     {
         $spanish = Category::create(['locale' => 'es', 'name' => 'Ofimática']);
         $english = Category::create(['locale' => 'en', 'name' => 'Office']);
@@ -293,7 +328,7 @@ class GuideEditorTest extends TestCase
         $this->post("/editor/vocabulary/categories/{$spanish->id}/guides", ['guide_ids' => [$englishGuide->id]])
             ->assertSessionHasErrors('guide_ids.0');
         $this->post("/editor/vocabulary/categories/{$english->id}/guides", ['guide_ids' => [$this->guide()->id]])
-            ->assertNotFound();
+            ->assertSessionHasErrors('guide_ids.0');
 
         $this->assertNull($englishGuide->fresh()->category_id);
     }
@@ -315,7 +350,7 @@ class GuideEditorTest extends TestCase
 
     public function test_stages_unlock_in_order_until_the_owner_switches_it_off(): void
     {
-        $this->post('/editor/guides', ['title' => 'Excel', 'level' => 'basic', 'status' => 'draft'])->assertRedirect();
+        $this->post('/editor/guides', ['locale' => 'es', 'title' => 'Excel', 'level' => 'basic', 'status' => 'draft'])->assertRedirect();
         $guide = Guide::query()->sole();
         $this->assertTrue($guide->unlock_in_order);
 

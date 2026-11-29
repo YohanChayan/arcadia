@@ -15,6 +15,8 @@ import TermDialog from '@/components/editor/TermDialog.vue'
 import CategoryGuidesDialog from '@/components/editor/CategoryGuidesDialog.vue'
 
 const props = defineProps({
+    // The language shown, which a new term is filed in.
+    locale: { type: String, required: true },
     vocabulary: { type: String, required: true },
     terms: { type: Array, required: true },
     // Every guide of this language, for the categorizer — categories only.
@@ -92,7 +94,7 @@ const confirmDelete = () => {
                           :guides="guides"
                           @close="categorizing = null" />
 
-    <TermDialog :open="dialog !== null" :vocabulary="vocabulary" :term="dialog?.id ? dialog : null" @close="dialog = null" />
+    <TermDialog :open="dialog !== null" :locale="locale" :vocabulary="vocabulary" :term="dialog?.id ? dialog : null" @close="dialog = null" />
 
     <ConfirmDialog :open="pendingDelete !== null"
                    :title="$t('editor.vocabulary.delete.title')"

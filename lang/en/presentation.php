@@ -5,6 +5,8 @@ return [
     'preview' => 'Preview: this is what the link shows someone who may not read the guide. Nothing here is sent.',
     'back' => 'Arcadia',
     'goals' => 'What you will be able to do',
+    'stages' => 'What the guide covers',
+    'stages_count' => '{1} :count stage|[2,*] :count stages',
     'sign_in' => [
         'title' => 'Sign in to enroll',
         'body' => 'Sign in with your Google account to ask for this guide. If it is already yours, signing in opens it.',

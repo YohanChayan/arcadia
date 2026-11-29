@@ -31,7 +31,7 @@ class ImageController
             'pitchMax' => Guide::MAX_PITCH,
             // The cover prompt in every version, latest last, for the owner to pick one; and what the
             // guide already says for its blanks — only what a cover needs; the scene is theirs to add.
-            'coverPrompt' => $options->template(PromptTemplate::COVER),
+            'coverPrompt' => $options->template(PromptTemplate::COVER, $guide->locale),
             'coverPromptValues' => [
                 'title' => $guide->title,
                 'level' => $guide->level->value,
@@ -41,7 +41,7 @@ class ImageController
             ],
             // The flyer prompt likewise: the guide's own words for its text; the price, the contact
             // and the format come from its variables' defaults.
-            'flyerPrompt' => $options->template(PromptTemplate::GUIDE_FLYER),
+            'flyerPrompt' => $options->template(PromptTemplate::GUIDE_FLYER, $guide->locale),
             'flyerPromptValues' => [
                 'title' => $guide->title,
                 'category' => $guide->category?->name ?? '',

@@ -66,6 +66,27 @@ class CatalogueTest extends TestCase
                 ->where('locale', 'en'));
     }
 
+    public function test_the_visitor_may_ask_for_the_other_language_or_both(): void
+    {
+        $this->guide('Excel para el trabajo');
+        $this->guide('English for interviews', locale: 'en');
+        $this->guide('Sin liberar', released: false);
+
+        $titles = fn (string $query = '') => collect($this->get('/guides'.$query)->viewData('page')['props']['guides'])->pluck('title')->all();
+
+        // The screen's language preselected, the other on request, both together.
+        $this->assertSame(['Excel para el trabajo'], $titles());
+        $this->assertSame(['English for interviews'], $titles('?locale=en'));
+        $this->assertCount(2, $titles('?locale=all'));
+
+        $this->get('/guides?locale=all')->assertInertia(fn ($page) => $page
+            ->where('contentLocale', 'all')
+            // The screen stays in Spanish.
+            ->where('locale', 'es')
+            ->where('localeTotals', ['en' => 1, 'es' => 1])
+            ->where('guides', fn ($guides) => collect($guides)->pluck('locale')->sort()->values()->all() === ['en', 'es']));
+    }
+
     public function test_only_categories_a_listed_guide_is_in_are_offered(): void
     {
         $office = Category::create(['locale' => 'es', 'name' => 'Ofimática']);

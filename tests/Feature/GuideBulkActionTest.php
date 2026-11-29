@@ -190,14 +190,21 @@ class GuideBulkActionTest extends TestCase
         $this->assertTrue($guide->fresh()->open_for_enrollment);
     }
 
-    public function test_a_guide_of_the_other_language_is_never_reached(): void
+    public function test_a_ticked_guide_is_reached_whatever_its_language_and_all_follows_the_filter(): void
     {
         $english = $this->guide('Excel', 'en');
+        $spanish = $this->guide('Word');
 
-        $this->post('/editor/guides/bulk', ['action' => 'delete', 'ids' => [$english->id]])
-            ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.deleted', 0, ['count' => 0]));
-
+        // All on the preselected list: the screen's language only.
+        $this->post('/editor/guides/bulk', ['action' => 'delete', 'all' => true])
+            ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.deleted', 1, ['count' => 1]));
+        $this->assertModelMissing($spanish);
         $this->assertModelExists($english);
+
+        // Ticked by id, from the list filtered to English.
+        $this->post('/editor/guides/bulk', ['action' => 'delete', 'ids' => [$english->id]])
+            ->assertSessionHas('success', trans_choice('editor.guides.bulk.flash.deleted', 1, ['count' => 1]));
+        $this->assertModelMissing($english);
     }
 
     public function test_an_unknown_action_is_refused(): void

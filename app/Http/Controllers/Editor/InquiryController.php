@@ -6,18 +6,20 @@ use App\Enums\InquiryPurpose;
 use App\Enums\InquiryStage;
 use App\Http\Requests\InquiryRequest;
 use App\Models\Inquiry;
+use App\Services\ContentLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * What accounts asked for on this language's landing page, newest first, ten to a page, each with the
+ * What accounts asked for on the landing page — one language's, or every language's
+ * (`ContentLocale`, ADR 0027) — newest first, ten to a page, each with the
  * account's email — the one to assign the guide to — and a link that opens the answer: a WhatsApp
  * chat, or a mail on a request from before sign-in. Where each stands — nothing yet, or a guide —
  * is read from the work done on it (`InquiryStage`); deleting one removes it for good.
  *
- * A request in a language not being edited is a 404 here, whatever id is in the URL.
+ * A request opens by id whatever its language.
  */
 class InquiryController
 {
@@ -28,8 +30,8 @@ class InquiryController
         $kind = in_array($request->query('kind'), [Inquiry::EMAIL, Inquiry::WHATSAPP], true) ? $request->query('kind') : null;
         // Words in the topic, the contact, the typed name or the account's; the stage counts follow it.
         $search = trim((string) $request->query('search')) ?: null;
-        $ofLocale = fn () => Inquiry::query()
-            ->where('locale', app()->getLocale())
+        $locale = ContentLocale::fromRequest($request);
+        $ofLocale = fn () => $locale->scope(Inquiry::query())
             ->when($kind, fn ($inquiries) => $inquiries->where('contact_kind', $kind))
             ->when($search, fn ($inquiries) => $inquiries->where(fn ($inquiries) => $inquiries
                 ->whereLike('topic', "%{$search}%")
@@ -60,7 +62,7 @@ class InquiryController
                 'label' => __("editor.inquiries.stages.{$case->value}"),
                 'tone' => $case->tone(),
             ], InquiryStage::cases()),
-            'filters' => ['stage' => $stage?->value, 'kind' => $kind, 'search' => $search],
+            'filters' => ['stage' => $stage?->value, 'kind' => $kind, 'search' => $search, 'locale' => $locale->value()],
             // Per stage, whatever the stage filter, so each choice says how many it would show.
             'stageCounts' => collect(InquiryStage::cases())
                 ->mapWithKeys(fn (InquiryStage $case) => [$case->value => $ofLocale()->atStage($case)->count()]),
@@ -73,28 +75,23 @@ class InquiryController
 
     /**
      * A request the owner writes themselves — for a guide they want to make, or one asked for by
-     * phone — so it goes through the same "Crear guía" as any other. Mailed to nobody:
-     * the owner is the one who wrote it.
+     * phone — so it goes through the same "Crear guía" as any other, in the language the form
+     * chose. Mailed to nobody: the owner is the one who wrote it.
      */
     public function store(InquiryRequest $request): RedirectResponse
     {
         Inquiry::create([
-            'locale' => app()->getLocale(),
+            'locale' => $request->validated('locale') ?? app()->getLocale(),
             ...$request->safe()->only(['topic', 'contact', 'name']),
         ]);
 
         return back()->with('success', __('editor.inquiries.flash.created'));
     }
 
-    public function destroy(int $inquiry): RedirectResponse
+    public function destroy(Inquiry $inquiry): RedirectResponse
     {
-        $this->find($inquiry)->delete();
+        $inquiry->delete();
 
         return back()->with('success', __('editor.inquiries.flash.deleted'));
-    }
-
-    private function find(int $id): Inquiry
-    {
-        return Inquiry::query()->where('locale', app()->getLocale())->findOrFail($id);
     }
 }

@@ -57,7 +57,7 @@ const GROUPED = {
 
 const CONFIRM_VARIANT = { publish: 'success', draft: 'outline', list: 'success', unlist: 'outline', delete: 'destructive' }
 
-const preview = useHttp({ action: null, all: false, ids: [], except: [], status: null, search: null })
+const preview = useHttp({ action: null, all: false, ids: [], except: [], status: null, search: null, locale: null })
 const applying = ref(false)
 
 // The server's answer for the request now open; one that arrives for an earlier request is dropped.

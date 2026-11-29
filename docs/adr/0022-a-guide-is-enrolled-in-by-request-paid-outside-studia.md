@@ -31,7 +31,8 @@ page, no payment provider and no invoicing.
   privacy note says so. Studia still runs no analytics tool.
 
 - **The link presents the guide to anyone who may not read it**, signed out included: its cover,
-  title, level, category, goals and a pitch the owner writes, with its own link preview — and
+  title, level, category, goals, a pitch the owner writes and its stages' titles (added
+  2026-11-29: the outline, so a visitor sees how it is laid out), with its own link preview — and
   whether they may ask, that they asked, or that it is not open yet. It shows **none of the
   guide's content** and no price, and is **not indexed** for now. Looking at it spends no device
   slot.

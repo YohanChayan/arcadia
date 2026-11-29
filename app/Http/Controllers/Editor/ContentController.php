@@ -79,7 +79,7 @@ class ContentController
             // version last copied for this guide, filled as it was — or, never copied, on the latest,
             // filled from the guide and its request. Copying records it on the guide.
             'research' => [
-                'prompt' => $options->template(PromptTemplate::RESEARCH),
+                'prompt' => $options->template(PromptTemplate::RESEARCH, $guide->locale),
                 'versionId' => $guide->prompt_version_id,
                 'values' => $options->researchValues($guide),
             ],
@@ -90,7 +90,7 @@ class ContentController
                 ->map(fn (ActivityFamily $family) => [
                     'family' => $family->value,
                     'label' => $family->label(),
-                    'prompt' => $options->template($family->template()),
+                    'prompt' => $options->template($family->template(), $guide->locale),
                     'values' => ['title' => $guide->title, 'level' => $guide->level->value, 'language' => $guide->locale],
                 ])
                 ->filter(fn (array $activity) => $activity['prompt'] !== null)

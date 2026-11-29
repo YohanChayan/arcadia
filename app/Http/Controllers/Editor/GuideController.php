@@ -12,6 +12,7 @@ use App\Enums\Vocabulary;
 use App\Http\Requests\GuideRequest;
 use App\Models\Guide;
 use App\Models\Phrase;
+use App\Services\ContentLocale;
 use App\Services\GuideVisits;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,11 +21,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The guides of the UI language — listed, described, deleted. Their content (versions,
- * stages, items) is edited on its own screen, not here.
+ * The guides — listed, described, deleted. Their content (versions, stages, items) is edited on
+ * its own screen, not here.
  *
- * The list shows and files guides in the UI language, with each language's total; a guide's own
- * screens work in the guide's language, whatever the UI's.
+ * The list shows one language's guides, or every language's (`ContentLocale`, ADR 0027), with
+ * each language's total; a new guide is filed in the language its form chose, and a guide's own
+ * screens work in the guide's language, whatever the screen's.
  */
 class GuideController
 {
@@ -34,9 +36,8 @@ class GuideController
         $status = GuideStatus::tryFrom((string) $request->query('status'));
         // Words in the title or the category's name; the status counts follow it too.
         $search = trim((string) $request->query('search')) ?: null;
-        $ofLocale = fn () => Guide::query()
-            ->where('locale', app()->getLocale())
-            ->searchedFor($search);
+        $locale = ContentLocale::fromRequest($request);
+        $ofLocale = fn () => $locale->scope(Guide::query())->searchedFor($search);
 
         $guides = $ofLocale()
             ->when($status, fn ($guides) => $guides->where('status', $status))
@@ -73,6 +74,7 @@ class GuideController
             'statuses' => GuideStatus::options(),
             'status' => $status?->value,
             'search' => $search,
+            'contentLocale' => $locale->value(),
             // Per status, whatever the filter, so each choice says how many it would show.
             'statusCounts' => $ofLocale()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             // Every language's total, so the other language's guides show as a number.
@@ -80,9 +82,15 @@ class GuideController
         ]);
     }
 
-    public function create(): Response
+    /** In the language asked for, else the screen's: its terms and phrases are that language's. */
+    public function create(Request $request): Response
     {
-        return Inertia::render('editor/guides/Create', $this->formOptions(app()->getLocale()));
+        $locale = ContentLocale::fromRequest($request)->single();
+
+        return Inertia::render('editor/guides/Create', [
+            'contentLocale' => $locale,
+            ...$this->formOptions($locale),
+        ]);
     }
 
     public function store(GuideRequest $request, SaveGuide $save): RedirectResponse
@@ -157,7 +165,7 @@ class GuideController
     {
         return $save->handle(
             $guide,
-            app()->getLocale(),
+            $guide?->locale ?? $request->validated('locale'),
             $request->validated('title'),
             Level::from($request->validated('level')),
             $request->validated('category_id'),

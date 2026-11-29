@@ -12,10 +12,8 @@ use Illuminate\Http\RedirectResponse;
  */
 class InquiryGuideController
 {
-    public function __invoke(int $inquiry, StartGuideFromInquiry $start): RedirectResponse
+    public function __invoke(Inquiry $inquiry, StartGuideFromInquiry $start): RedirectResponse
     {
-        $inquiry = Inquiry::query()->where('locale', app()->getLocale())->findOrFail($inquiry);
-
         $guide = $start->handle($inquiry);
 
         return to_route('editor.content.show', ['guide' => $guide->id])

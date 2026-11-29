@@ -8,8 +8,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * One term of a vocabulary, for store and update alike: a name, unique within this locale's
- * list — checked on the slug the name becomes, so "Excel" and "excel" are one term.
+ * One term of a vocabulary, for store and update alike: a name, unique within its language's
+ * list — checked on the slug the name becomes, so "Excel" and "excel" are one term. The language
+ * is the form's on store, and the term's own on update (ADR 0027).
  */
 class VocabularyTermRequest extends FormRequest
 {
@@ -27,12 +28,16 @@ class VocabularyTermRequest extends FormRequest
     {
         $vocabulary = Vocabulary::from($this->route('vocabulary'));
         $ignore = $this->route('term');
+        $locale = $ignore === null
+            ? (string) $this->input('locale')
+            : $vocabulary->model()::query()->whereKey($ignore)->value('locale');
 
         return [
+            'locale' => [Rule::requiredIf($ignore === null), Rule::in(config('site.locales'))],
             'name' => ['required', 'string', 'max:160'],
             'slug' => [
                 Rule::unique($vocabulary->table(), 'slug')
-                    ->where('locale', app()->getLocale())
+                    ->where('locale', $locale)
                     ->ignore($ignore),
             ],
         ];
